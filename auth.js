@@ -4,10 +4,10 @@
   const gate=document.getElementById("authGate"), app=document.querySelector(".app-shell");
   const form=document.getElementById("authForm"), modeLabel=document.getElementById("authModeLabel");
   const submit=document.getElementById("authSubmit"), toggle=document.getElementById("authToggle");
-  const status=document.getElementById("authStatus"), password2=document.getElementById("authPasswordConfirm");
+  const status=document.getElementById("authStatus"), password2=document.getElementById("authPasswordConfirm"), confirmField=document.getElementById("confirmField");
   let mode="signin";
   const say=(message,error=false)=>{status.textContent=message;status.dataset.error=error?"true":"false";};
-  const setMode=next=>{mode=next;modeLabel.textContent=mode==="signin"?"Welcome back":"Create your FINOVA account";submit.textContent=mode==="signin"?"Sign in":"Create account";toggle.textContent=mode==="signin"?"New to FINOVA? Create an account":"Already registered? Sign in";password2.hidden=mode==="signin";password2.required=mode==="signup";say("");};
+  const setMode=next=>{mode=next;modeLabel.textContent=mode==="signin"?"Welcome back":"Create your FINOVA account";submit.textContent=mode==="signin"?"Sign in":"Create account";toggle.textContent=mode==="signin"?"New to FINOVA? Create an account":"Already registered? Sign in";confirmField.hidden=mode==="signin";password2.required=mode==="signup";say("");};
   toggle.addEventListener("click",()=>setMode(mode==="signin"?"signup":"signin"));
   if(!client){
     say("Connect Supabase first: check config.js and the project URL / publishable key.",true);
@@ -33,7 +33,7 @@
       const expense=transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
       const goal=goals.data[0];
       const next={balance:income-expense,income,expense,transactions,
-        budgets:budgets.data.map(b=>({name:b.category,spent:Number(b.spent),limit:Number(b.monthly_limit)})),
+        budgets:budgets.data.map(b=>({name:b.category,spent:transactions.filter(t=>t.type==="expense"&&t.category===b.category).reduce((sum,t)=>sum+t.amount,0),limit:Number(b.monthly_limit)})),
         goal:goal?{name:goal.name,saved:Number(goal.saved_amount),target:Number(goal.target_amount)}:{name:"First savings goal",saved:0,target:0}};
       window.FINOVA_APP.setData(next);
       say("");
