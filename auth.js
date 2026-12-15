@@ -15,7 +15,7 @@
   const showGate=()=>{gate.hidden=false;app.hidden=true;};
   const showApp=async user=>{
     gate.hidden=true;app.hidden=false;
-    const label=document.querySelector(".side-user strong");if(label)label.textContent=user.email||"FINOVA member";
+    const label=document.querySelector(".side-user strong");if(label)label.textContent=user.email||"FINOVA member";const pill=document.querySelector(".demo-pill");if(pill)pill.textContent="PRIVATE ACCOUNT";
     const welcome=document.querySelector(".top-profile strong");if(welcome)welcome.textContent="Welcome back";
     await loadUserData(user.id);
   };
@@ -69,7 +69,7 @@
   };
   document.addEventListener("finova:transaction-created",async e=>{
     try{await window.FINOVA_DB.insertTransaction(e.detail);say("");}
-    catch(error){console.error(error);say("Could not save transaction to the database: "+error.message,true);}
+    catch(error){console.error(error);say("Could not save transaction to the database: "+error.message,true);const toast=document.getElementById("toast");if(toast){toast.textContent="Database save failed: "+error.message;toast.classList.add("show");}}
   });
   (async()=>{
     if(!client){showGate();return;}
