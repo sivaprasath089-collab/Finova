@@ -1,215 +1,122 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINOVA | Your Wealth. Your Way.</title>
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10110f">
+  <meta name="description" content="FINOVA — Your Wealth. Your Way. A personal finance dashboard prototype.">
+  <title>FINOVA — Your Wealth. Your Way.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-    <aside class="sidebar">
-        <div class="brand">
-            <span class="brand-icon">F</span>
-            <h2>FINOVA</h2>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#overview" aria-label="FINOVA home">
+        <span class="brand-mark">F</span><span class="brand-name">FINOVA<span class="brand-dot">.</span></span>
+      </a>
+      <div class="side-caption">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#overview"><span class="nav-icon">⌂</span>Overview</a>
+        <a class="nav-link" href="#transactions"><span class="nav-icon">↔</span>Transactions</a>
+        <a class="nav-link" href="#budgets"><span class="nav-icon">▥</span>Budgets</a>
+        <a class="nav-link" href="#savings"><span class="nav-icon">◎</span>Savings goals</a>
+        <a class="nav-link" href="#insights"><span class="nav-icon">✧</span>AI insights</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="upgrade-card">
+          <span class="sparkle">✦</span>
+          <strong>Money, made clearer.</strong>
+          <p>Build better habits, one decision at a time.</p>
         </div>
-
-        <p class="menu-label">MENU</p>
-        <nav>
-            <a class="nav-link active" href="#dashboard">◈ Dashboard</a>
-            <a class="nav-link" href="#transactions">↔ Transactions</a>
-            <a class="nav-link" href="#budgets">▤ Budgets</a>
-            <a class="nav-link" href="#savings">◎ Savings Goals</a>
-            <a class="nav-link" href="#assistant">✧ AI Assistant</a>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <p>YOUR WEALTH. YOUR WAY.</p>
-            <span>FINOVA © 2026</span>
-        </div>
+        <div class="side-user"><div class="avatar small-avatar">S</div><div><strong>Demo profile</strong><span>Personal workspace</span></div><span class="more">···</span></div>
+      </div>
     </aside>
 
-    <main class="main-content" id="dashboard">
+    <main class="main-area" id="overview">
+      <header class="topbar">
+        <button class="icon-button menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
+        <div class="breadcrumb">Workspace <span>/</span> <strong>Overview</strong></div>
+        <div class="top-actions">
+          <span class="demo-pill"><i></i> DEMO MODE</span>
+          <button class="icon-button notification" aria-label="Notifications">♧<b></b></button>
+          <div class="top-profile"><div class="avatar">S</div><div><strong>Welcome back</strong><span>Your personal finance</span></div></div>
+        </div>
+      </header>
 
-        <header class="topbar">
-            <div>
-                <p class="eyebrow">PERSONAL FINANCE</p>
-                <h1>Dashboard</h1>
-            </div>
-            <div class="profile">
-                <div class="avatar">S</div>
-                <div>
-                    <strong>Welcome Back</strong>
-                    <small>Personal Account</small>
-                </div>
-            </div>
-        </header>
-
-        <section class="welcome">
-            <div>
-                <p class="eyebrow">YOUR FINANCIAL OVERVIEW</p>
-                <h2>Make smarter money moves.</h2>
-                <p>Take control of your finances with FINOVA.</p>
-            </div>
-            <div class="welcome-symbol">F.</div>
+      <div class="page-content">
+        <section class="page-heading">
+          <div><div class="eyebrow">MONDAY, FINANCIAL RESET</div><h1>Your money, <em>in focus.</em></h1><p class="subheading">A clearer view of your finances starts here.</p></div>
+          <button class="primary-button" id="openTransaction"><span>＋</span> Add transaction</button>
         </section>
 
-        <section class="stats-grid">
-
-            <div class="stat-card">
-                <p>Total Balance</p>
-                <h2 id="balance">₹85,450</h2>
-                <span class="positive">Your available balance</span>
-            </div>
-
-            <div class="stat-card">
-                <p>Total Income</p>
-                <h2 id="income">₹1,20,000</h2>
-                <span class="positive">Monthly income</span>
-            </div>
-
-            <div class="stat-card">
-                <p>Total Expenses</p>
-                <h2 id="expense">₹34,550</h2>
-                <span class="negative">Monthly expenses</span>
-            </div>
-
+        <section class="hero-card">
+          <div class="hero-copy">
+            <div class="hero-kicker"><span class="tiny-star">✦</span> YOUR FINANCIAL SNAPSHOT</div>
+            <h2>Make every rupee<br><em>move with purpose.</em></h2>
+            <p>Track what comes in, understand what goes out, and make room for what matters.</p>
+            <a href="#insights" class="text-link">Explore your insights <span>↗</span></a>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="coin coin-back">₹</div><div class="coin coin-front">F<span>.</span></div>
+            <div class="art-label">FINANCIAL<br>CLARITY</div>
+          </div>
+          <div class="hero-index">01 <span>/ 04</span></div>
         </section>
 
-        <section class="content-grid">
-
-            <div class="panel" id="transactions">
-                <div class="panel-heading">
-                    <div>
-                        <p class="eyebrow">ACTIVITY</p>
-                        <h3>Recent Transactions</h3>
-                    </div>
-                    <button class="outline-btn" onclick="addTransaction()">+ Add New</button>
-                </div>
-
-                <div id="transaction-list">
-                    <div class="transaction">
-                        <div class="transaction-icon">🍔</div>
-                        <div class="transaction-info">
-                            <strong>Food & Dining</strong>
-                            <small>Today · Personal</small>
-                        </div>
-                        <strong class="negative">- ₹450</strong>
-                    </div>
-
-                    <div class="transaction">
-                        <div class="transaction-icon">💼</div>
-                        <div class="transaction-info">
-                            <strong>Monthly Salary</strong>
-                            <small>Today · Income</small>
-                        </div>
-                        <strong class="positive">+ ₹40,000</strong>
-                    </div>
-
-                    <div class="transaction">
-                        <div class="transaction-icon">🚕</div>
-                        <div class="transaction-info">
-                            <strong>Transportation</strong>
-                            <small>Yesterday · Personal</small>
-                        </div>
-                        <strong class="negative">- ₹250</strong>
-                    </div>
-
-                    <div class="transaction">
-                        <div class="transaction-icon">🛍️</div>
-                        <div class="transaction-info">
-                            <strong>Shopping</strong>
-                            <small>Yesterday · Lifestyle</small>
-                        </div>
-                        <strong class="negative">- ₹1,500</strong>
-                    </div>
-                </div>
-            </div>
-
-            <div class="panel" id="budgets">
-                <p class="eyebrow">FINANCIAL PLANNING</p>
-                <h3>Monthly Budget</h3>
-
-                <div class="budget-item">
-                    <div class="budget-label">
-                        <span>Food & Dining</span>
-                        <span>₹8,000 / ₹12,000</span>
-                    </div>
-                    <div class="progress">
-                        <div style="width:66%"></div>
-                    </div>
-                </div>
-
-                <div class="budget-item">
-                    <div class="budget-label">
-                        <span>Transportation</span>
-                        <span>₹3,000 / ₹5,000</span>
-                    </div>
-                    <div class="progress">
-                        <div style="width:60%"></div>
-                    </div>
-                </div>
-
-                <div class="budget-item">
-                    <div class="budget-label">
-                        <span>Shopping</span>
-                        <span>₹4,500 / ₹10,000</span>
-                    </div>
-                    <div class="progress">
-                        <div style="width:45%"></div>
-                    </div>
-                </div>
-
-                <div class="budget-item">
-                    <div class="budget-label">
-                        <span>Entertainment</span>
-                        <span>₹2,000 / ₹5,000</span>
-                    </div>
-                    <div class="progress">
-                        <div style="width:40%"></div>
-                    </div>
-                </div>
-            </div>
-
+        <section class="section-block">
+          <div class="section-title-row"><div><div class="eyebrow">AT A GLANCE</div><h2>Financial overview</h2></div><span class="period-label">This month <span>⌄</span></span></div>
+          <div class="metrics-grid">
+            <article class="metric-card balance-card"><div class="metric-top"><span>Total balance</span><span class="metric-icon gold-icon">₹</span></div><div class="metric-value" id="balance">₹85,450</div><div class="metric-foot"><span class="status-dot"></span> Demo starting balance</div><div class="metric-decoration"></div></article>
+            <article class="metric-card"><div class="metric-top"><span>Income</span><span class="metric-icon green-icon">↙</span></div><div class="metric-value" id="income">₹1,20,000</div><div class="metric-foot"><span class="trend-up">↗</span> Money received this month</div><div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+            <article class="metric-card"><div class="metric-top"><span>Expenses</span><span class="metric-icon rose-icon">↗</span></div><div class="metric-value" id="expense">₹34,550</div><div class="metric-foot">Money spent this month</div><div class="mini-bars rose-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+            <article class="metric-card"><div class="metric-top"><span>Savings rate</span><span class="metric-icon violet-icon">％</span></div><div class="metric-value" id="savingsRate">71.2%</div><div class="metric-foot">Income kept after expenses</div><div class="rate-ring"><span>↗</span></div></article>
+          </div>
         </section>
 
-        <section class="panel savings-panel" id="savings">
-            <p class="eyebrow">BUILD YOUR FUTURE</p>
-            <h3>Savings Goal</h3>
-            <div class="savings-row">
-                <div>
-                    <h2>New Laptop</h2>
-                    <p>Save consistently towards your goal.</p>
-                </div>
-                <div class="savings-amount">
-                    <strong>₹35,000</strong>
-                    <small>of ₹60,000</small>
-                </div>
-            </div>
-            <div class="progress savings-progress">
-                <div style="width:58%"></div>
-            </div>
-            <p class="goal-percent">58% completed</p>
-        </section>
+        <div class="dashboard-grid">
+          <section class="surface-card transactions-card" id="transactions">
+            <div class="card-heading"><div><div class="eyebrow">YOUR MONEY MOVES</div><h2>Recent transactions</h2></div><button class="subtle-button" id="viewAllTransactions">View all <span>→</span></button></div>
+            <div class="transaction-toolbar"><label class="search-box"><span>⌕</span><input id="transactionSearch" type="search" placeholder="Search transactions..." aria-label="Search transactions"></label><select id="transactionFilter" aria-label="Filter transactions"><option value="all">All activity</option><option value="income">Income</option><option value="expense">Expenses</option></select></div>
+            <div class="transaction-list" id="transactionList" aria-live="polite"></div>
+            <div class="empty-state" id="emptyTransactions" hidden>No transactions match your search.</div>
+          </section>
 
-        <section class="assistant-panel" id="assistant">
-            <div>
-                <span class="ai-label">✧ FINOVA INTELLIGENCE</span>
-                <h2>Your AI Finance Assistant</h2>
-                <p>Get smarter insights into your spending and savings.</p>
-            </div>
-            <button class="gold-btn" onclick="askAI()">Ask FINOVA AI →</button>
-        </section>
+          <section class="surface-card budget-card" id="budgets">
+            <div class="card-heading"><div><div class="eyebrow">SPEND WITH INTENTION</div><h2>Budget overview</h2></div><span class="round-arrow">↗</span></div>
+            <p class="muted-copy">A quick look at your monthly category limits.</p>
+            <div id="budgetList" class="budget-list"></div>
+            <div class="budget-note"><span>✦</span><p>Small choices add up. Keep an eye on the categories that matter most.</p></div>
+          </section>
+        </div>
 
-        <footer>
-            <p>FINOVA — Your Wealth. Your Way.</p>
-            <small>Demo prototype · No bank account connected · Sample financial data</small>
-        </footer>
+        <div class="lower-grid">
+          <section class="surface-card savings-card" id="savings">
+            <div class="card-heading"><div><div class="eyebrow">THE FUTURE YOU'RE BUILDING</div><h2>Savings goals</h2></div><span class="goal-tag">1 active goal</span></div>
+            <div class="goal-content"><div class="goal-symbol">⌁</div><div class="goal-main"><div class="goal-title-row"><div><h3>New laptop</h3><p>One step closer to your next big idea.</p></div><strong id="goalPercent">58%</strong></div><div class="goal-track"><span id="goalProgress" style="width:58%"></span></div><div class="goal-amounts"><span id="goalSaved">₹35,000 saved</span><span>Target ₹60,000</span></div></div></div>
+          </section>
+          <section class="insight-card" id="insights"><div class="insight-top"><span class="ai-star">✦</span><span>FINOVA INTELLIGENCE</span><span class="insight-live">PREVIEW</span></div><h2>A little more insight.<br><em>A lot more confidence.</em></h2><p>Explore a sample money insight based on the demo transactions.</p><div class="insight-result" id="insightResult">Your demo spending is currently below your combined category budgets.</div><button class="insight-button" id="askAI">Generate demo insight <span>↗</span></button></section>
+        </div>
 
+        <footer class="footer"><a class="footer-brand" href="#overview">FINOVA<span>.</span></a><span>Your Wealth. Your Way.</span><span>Prototype v4 · Sample data only</span></footer>
+        <p class="disclaimer">FINOVA is a demonstration prototype. Figures are sample data stored in this browser only. No bank account is connected, and AI insights are illustrative rather than financial advice.</p>
+      </div>
     </main>
+  </div>
 
-    <script src="script.js"></script>
+  <dialog class="transaction-dialog" id="transactionDialog">
+    <form id="transactionForm" method="dialog">
+      <div class="dialog-heading"><div><div class="eyebrow">RECORD A MONEY MOVE</div><h2>Add transaction</h2></div><button type="button" class="dialog-close" id="closeDialog" aria-label="Close">×</button></div>
+      <label class="field-label" for="transactionName">Description</label><input class="form-field" id="transactionName" name="name" placeholder="e.g. Groceries" maxlength="50" required>
+      <div class="form-row"><div><label class="field-label" for="transactionAmount">Amount (₹)</label><input class="form-field" id="transactionAmount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required></div><div><label class="field-label" for="transactionType">Type</label><select class="form-field" id="transactionType" name="type"><option value="expense">Expense</option><option value="income">Income</option></select></div></div>
+      <label class="field-label" for="transactionCategory">Category</label><select class="form-field" id="transactionCategory" name="category"><option>Food & dining</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Entertainment</option><option>Salary</option><option>Other</option></select>
+      <div class="dialog-actions"><button type="button" class="cancel-button" id="cancelDialog">Cancel</button><button class="primary-button" type="submit">Save transaction</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="script.js"></script>
 </body>
 </html>
