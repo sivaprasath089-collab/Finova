@@ -88,7 +88,7 @@
           </section>
 
           <section class="surface-card budget-card" id="budgets">
-            <div class="card-heading"><div><div class="eyebrow">SPEND WITH INTENTION</div><h2>Budget overview</h2></div><span class="round-arrow">↗</span></div>
+            <div class="card-heading"><div><div class="eyebrow">SPEND WITH INTENTION</div><h2>Budget overview</h2></div><button class="subtle-button" id="openBudgetDialog" type="button">＋ Set budget</button></div>
             <p class="muted-copy">A quick look at your monthly category limits.</p>
             <div id="budgetList" class="budget-list"></div>
             <div class="budget-note"><span>✦</span><p>Small choices add up. Keep an eye on the categories that matter most.</p></div>
@@ -127,6 +127,17 @@
       <div class="form-row"><div><label class="field-label" for="transactionAmount">Amount (₹)</label><input class="form-field" id="transactionAmount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required></div><div><label class="field-label" for="transactionType">Type</label><select class="form-field" id="transactionType" name="type"><option value="expense">Expense</option><option value="income">Income</option></select></div></div>
       <label class="field-label" for="transactionCategory">Category</label><select class="form-field" id="transactionCategory" name="category"><option>Food & dining</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Entertainment</option><option>Salary</option><option>Other</option></select>
       <div class="dialog-actions"><button type="button" class="cancel-button" id="cancelDialog">Cancel</button><button class="primary-button" type="submit">Save transaction</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="transaction-dialog" id="budgetDialog">
+    <form id="budgetForm" method="dialog">
+      <div class="dialog-heading"><div><div class="eyebrow">PLAN WITH PURPOSE</div><h2>Set monthly budget</h2></div><button type="button" class="dialog-close" id="closeBudgetDialog" aria-label="Close">×</button></div>
+      <label class="field-label" for="budgetCategory">Category</label>
+      <select class="form-field" id="budgetCategory" name="category" required><option>Food &amp; dining</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Entertainment</option><option>Other</option></select>
+      <label class="field-label" for="budgetLimit">Monthly limit (₹)</label><input class="form-field" id="budgetLimit" name="limit" type="number" min="1" step="0.01" placeholder="e.g. 5000" required>
+      <p class="muted-copy">Saving an existing category updates its monthly limit. Your recorded expenses are kept.</p>
+      <div class="dialog-actions"><button type="button" class="cancel-button" id="cancelBudgetDialog">Cancel</button><button class="primary-button" type="submit">Save budget</button></div>
     </form>
   </dialog>
 
