@@ -61,6 +61,18 @@
     const {error}=await client.auth.signOut();if(error){say(error.message,true);return;}showGate();setMode("signin");
   });
   window.FINOVA_DB={
+    async saveBudget(budget){
+      const {data:{user},error:userError}=await client.auth.getUser();
+      if(userError)throw userError;
+      if(!user)throw new Error("Please sign in first.");
+      const {data:row,error}=await client.from("budgets").upsert(
+        {user_id:user.id,category:budget.category,monthly_limit:Number(budget.limit)},
+        {onConflict:"user_id,category"}
+      ).select("category,monthly_limit").single();
+      if(error)throw error;
+      const transactions=window.FINOVA_APP?.getData().transactions||[];
+      return {name:row.category,limit:Number(row.monthly_limit),spent:transactions.filter(t=>t.type==="expense"&&t.category===row.category).reduce((sum,t)=>sum+Number(t.amount||0),0)};
+    },
     async insertTransaction(t){
       const {data:{user}}=await client.auth.getUser();if(!user)throw new Error("Please sign in first.");
       const {error}=await client.from("transactions").insert({user_id:user.id,description:t.name,category:t.category,type:t.type,amount:t.amount,occurred_at:new Date().toISOString()});
