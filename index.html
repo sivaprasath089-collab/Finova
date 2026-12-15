@@ -116,6 +116,17 @@
       <div class="dialog-actions"><button type="button" class="cancel-button" id="cancelDialog">Cancel</button><button class="primary-button" type="submit">Save transaction</button></div>
     </form>
   </dialog>
+
+  <button class="chat-launcher" id="chatLauncher" aria-label="Open FINOVA smart finance assistant"><span class="chat-launcher-spark">✦</span><span class="chat-launcher-label">Ask FINOVA</span><span class="chat-launcher-dot"></span></button>
+  <section class="chat-panel" id="chatPanel" aria-label="FINOVA smart finance assistant" aria-hidden="true">
+    <header class="chat-header"><div class="chat-avatar">F<span>✦</span></div><div class="chat-heading"><strong>FINOVA Assistant</strong><span><i></i> Smart money companion · Demo</span></div><button id="chatClose" class="chat-close" aria-label="Close assistant">×</button></header>
+    <div class="chat-trust-note">Prototype assistant · Sample offers only · Not connected to banks</div>
+    <div class="chat-messages" id="chatMessages" aria-live="polite"><div class="chat-message bot-message"><div class="message-avatar">F</div><div class="message-bubble"><strong>Hey! I'm your FINOVA assistant.</strong><p>I can help you explore credit cards, compare bank products, find lower-cost shopping ideas and plan spending. What are you looking for today?</p></div></div></div>
+    <div class="chat-quick-prompts" id="chatQuickPrompts"><button data-prompt="Compare credit cards">Compare credit cards</button><button data-prompt="Show card offers">Card offers</button><button data-prompt="Low budget shopping under ₹2000">Budget shopping</button><button data-prompt="Help me plan my monthly spending">Spending plan</button></div>
+    <form class="chat-composer" id="chatForm"><input id="chatInput" autocomplete="off" maxlength="300" placeholder="Ask about cards, offers or budgets…" aria-label="Message FINOVA assistant"><button type="submit" aria-label="Send message">➤</button></form>
+    <div class="chat-footnote">Never share your card number, CVV, PIN, OTP or banking password here.</div>
+  </section>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="script.js"></script>
 </body>
