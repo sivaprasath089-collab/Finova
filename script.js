@@ -153,14 +153,22 @@ document.getElementById("askAI").addEventListener("click",()=>{
 });
 const menuToggle=document.getElementById("menuToggle");
 const sidebar=document.getElementById("sidebar");
+const sidebarBackdrop=document.getElementById("sidebarBackdrop");
 function setMobileMenu(open){
   sidebar.classList.toggle("open",open);
   document.body.classList.toggle("menu-open",open);
   menuToggle.setAttribute("aria-expanded",String(open));
+  sidebarBackdrop?.setAttribute("aria-hidden",String(!open));
 }
 menuToggle.setAttribute("aria-expanded","false");
+sidebarBackdrop?.setAttribute("aria-hidden","true");
 menuToggle.addEventListener("click",()=>setMobileMenu(!sidebar.classList.contains("open")));
-document.querySelectorAll(".nav-link").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".nav-link").forEach(item=>item.classList.remove("active"));link.classList.add("active");setMobileMenu(false);}));
+sidebarBackdrop?.addEventListener("click",()=>setMobileMenu(false));
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&sidebar.classList.contains("open"))setMobileMenu(false);});
+document.querySelectorAll(".nav-link").forEach(link=>link.addEventListener("click",()=>{
+  document.querySelectorAll(".nav-link").forEach(item=>{item.classList.remove("active");item.removeAttribute("aria-current");});
+  link.classList.add("active");link.setAttribute("aria-current","page");setMobileMenu(false);
+}));
 window.FINOVA_APP={setData(next){data=next;render();},getData(){return data;}};
 render();
 
