@@ -43,3 +43,31 @@
 .budget-status.over,.budget-alert-item.over{color:#ef9288}
 .budget-alerts{display:grid;gap:7px;margin-top:14px;padding:11px 12px;border:1px solid #55452f;border-radius:8px;background:#211f19}
 .budget-alert-item{margin:0;font-size:9px;line-height:1.5}
+
+/* FINOVA mobile navigation: grouped links, accessible drawer and reliable close control */
+.nav-group{display:grid;gap:5px;margin-bottom:17px}.nav-group-label{padding:0 13px 5px;color:#777c70;font-size:9px;font-weight:700;letter-spacing:1.5px}.nav-link{min-height:46px}.nav-link>span:nth-child(2){flex:1}.nav-badge{font-size:8px;letter-spacing:.6px;color:#181811;background:var(--gold);padding:3px 6px;border-radius:5px;font-weight:800}.sidebar-backdrop{display:none}
+@media(max-width:650px){
+  .topbar{z-index:60}
+  .menu-toggle{display:grid!important;place-items:center;position:fixed!important;top:10px;left:12px;width:42px;height:42px;z-index:90!important;border:1px solid #665738;border-radius:11px;background:#171916;color:var(--gold-light);box-shadow:0 5px 20px #0009;font-size:21px}
+  .breadcrumb{margin-left:52px}
+  .sidebar{z-index:70;width:min(86vw,320px);max-width:320px;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:24px 18px max(18px,env(safe-area-inset-bottom));transform:translateX(-105%);transition:transform .28s cubic-bezier(.2,.75,.25,1);box-shadow:18px 0 48px #000b;border-right:1px solid #45402f}
+  .sidebar.open{transform:translateX(0)}
+  .brand{margin:0 0 32px 5px}
+  .side-caption{margin:0 0 18px 12px}
+  .main-nav{gap:5px}
+  .nav-group{gap:5px;margin-bottom:15px}
+  .nav-group-label{padding:0 13px 7px;font-size:9px}
+  .nav-link{height:49px;min-height:49px;padding:0 14px;border:1px solid transparent;border-radius:10px;font-size:13px;gap:13px}
+  .nav-link.active{background:linear-gradient(90deg,#302b20,#24251e);border-color:#4b402b;box-shadow:inset 3px 0 var(--gold)}
+  .nav-icon{width:22px;font-size:19px}
+  .sidebar-bottom{margin-top:auto;padding-top:12px}
+  .upgrade-card{padding:13px 14px;margin-bottom:14px}
+  .upgrade-card strong{font-size:12px}
+  .upgrade-card p{font-size:11px}
+  .side-user{padding-top:14px;gap:9px}
+  .side-user strong{font-size:11px}.side-user span{font-size:10px}
+  .sidebar-backdrop{display:block;position:fixed;inset:0;z-index:65;border:0;padding:0;background:rgba(0,0,0,.62);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,visibility .22s}
+  body.menu-open{overflow:hidden}
+  body.menu-open .sidebar-backdrop{opacity:1;visibility:visible;pointer-events:auto}
+}
+@media(prefers-reduced-motion:reduce){.sidebar,.sidebar-backdrop{transition:none}}
