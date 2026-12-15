@@ -151,8 +151,16 @@ document.getElementById("askAI").addEventListener("click",()=>{
   const message=remaining>=0?("Across the listed demo budgets, "+money(remaining)+" remains from "+money(totalBudget)+" in category limits. Review each category before making new spending decisions."):("The listed demo budgets are over their combined limits by "+money(Math.abs(remaining))+". Consider reviewing the categories that are above plan.");
   document.getElementById("insightResult").textContent=message;showToast("Sample insight refreshed.");
 });
-document.getElementById("menuToggle").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
-document.querySelectorAll(".nav-link").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".nav-link").forEach(item=>item.classList.remove("active"));link.classList.add("active");document.getElementById("sidebar").classList.remove("open");}));
+const menuToggle=document.getElementById("menuToggle");
+const sidebar=document.getElementById("sidebar");
+function setMobileMenu(open){
+  sidebar.classList.toggle("open",open);
+  document.body.classList.toggle("menu-open",open);
+  menuToggle.setAttribute("aria-expanded",String(open));
+}
+menuToggle.setAttribute("aria-expanded","false");
+menuToggle.addEventListener("click",()=>setMobileMenu(!sidebar.classList.contains("open")));
+document.querySelectorAll(".nav-link").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".nav-link").forEach(item=>item.classList.remove("active"));link.classList.add("active");setMobileMenu(false);}));
 window.FINOVA_APP={setData(next){data=next;render();},getData(){return data;}};
 render();
 
