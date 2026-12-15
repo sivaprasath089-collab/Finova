@@ -92,6 +92,39 @@ document.getElementById("transactionForm").addEventListener("submit",event=>{
   if(type==="income"){data.income+=amount;data.balance+=amount;}else{data.expense+=amount;data.balance-=amount;const budget=data.budgets.find(item=>item.name.toLowerCase()===category.toLowerCase());if(budget)budget.spent+=amount;}
   saveData();render();form.reset();closeDialog();showToast("Transaction added.");document.dispatchEvent(new CustomEvent("finova:transaction-created",{detail:{name,category,type,amount}}));
 });
+const budgetDialog=document.getElementById("budgetDialog");
+function openBudgetDialog(){
+  const select=document.getElementById("budgetCategory");
+  const limit=document.getElementById("budgetLimit");
+  const form=document.getElementById("budgetForm");
+  form.reset();
+  if(typeof budgetDialog.showModal==="function")budgetDialog.showModal();else budgetDialog.setAttribute("open","");
+  limit.focus();
+}
+function closeBudgetDialog(){budgetDialog.close();}
+document.getElementById("openBudgetDialog").addEventListener("click",openBudgetDialog);
+document.getElementById("closeBudgetDialog").addEventListener("click",closeBudgetDialog);
+document.getElementById("cancelBudgetDialog").addEventListener("click",closeBudgetDialog);
+budgetDialog.addEventListener("click",event=>{if(event.target===budgetDialog)closeBudgetDialog();});
+document.getElementById("budgetForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const category=document.getElementById("budgetCategory").value;
+  const limit=Number(document.getElementById("budgetLimit").value);
+  if(!category||!Number.isFinite(limit)||limit<=0){showToast("Enter a valid monthly budget.");return;}
+  const saveButton=event.currentTarget.querySelector('button[type="submit"]');
+  saveButton.disabled=true;
+  try{
+    const existing=data.budgets.find(item=>item.name.toLowerCase()===category.toLowerCase());
+    let saved;
+    if(window.FINOVA_DB?.saveBudget)saved=await window.FINOVA_DB.saveBudget({category,limit});
+    else saved={name:category,limit,spent:existing?.spent||0};
+    const index=data.budgets.findIndex(item=>item.name.toLowerCase()===category.toLowerCase());
+    const next={name:category,limit:Number(saved.limit??limit),spent:Number(saved.spent??existing?.spent??0)};
+    if(index>=0)data.budgets[index]=next;else data.budgets.push(next);
+    saveData();renderBudgets();closeBudgetDialog();showToast("Monthly budget saved for "+category+".");
+  }catch(error){console.error("FINOVA budget save:",error);showToast("Could not save budget: "+(error.message||"Please try again."));}
+  finally{saveButton.disabled=false;}
+});
 document.getElementById("transactionSearch").addEventListener("input",renderTransactions);
 document.getElementById("transactionFilter").addEventListener("change",renderTransactions);
 document.getElementById("viewAllTransactions").addEventListener("click",()=>{document.getElementById("transactionFilter").value="all";document.getElementById("transactionSearch").value="";renderTransactions();showToast("Showing all demo transactions.");});
