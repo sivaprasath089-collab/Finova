@@ -276,3 +276,42 @@ render();
  $("refreshExpenseInsights").addEventListener("click",track);$("createBudgetPlan").addEventListener("click",plan);$("runExpenseForecast").addEventListener("click",forecast);$("getSavingsTips").addEventListener("click",saveTips);
  track();forecast();saveTips();
 })();
+
+/* FINOVA top-right options menu */
+(function initMoreOptions(){
+  const toggle=document.getElementById("moreMenuToggle"),menu=document.getElementById("moreMenu");
+  const info=document.getElementById("moreInfoDialog"),title=document.getElementById("moreInfoTitle"),body=document.getElementById("moreInfoBody");
+  if(!toggle||!menu)return;
+  const closeMenu=()=>{menu.hidden=true;toggle.setAttribute("aria-expanded","false");};
+  const openInfo=(heading,content)=>{title.textContent=heading;body.textContent=content;if(typeof info.showModal==="function")info.showModal();else info.setAttribute("open","");};
+  toggle.addEventListener("click",()=>{const open=menu.hidden;menu.hidden=!open;toggle.setAttribute("aria-expanded",String(open));});
+  document.addEventListener("click",event=>{if(!event.target.closest(".more-menu-wrap"))closeMenu();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMenu();});
+  menu.addEventListener("click",async event=>{
+    const item=event.target.closest("[data-more-action]");if(!item)return;
+    const action=item.dataset.moreAction;closeMenu();
+    if(action==="account"){
+      let email="Your signed-in account";
+      try{const result=await window.finovaSupabase?.auth.getUser();if(result?.data?.user?.email)email=result.data.user.email;}catch(error){console.warn("Could not load account details.",error);}
+      openInfo("Account & profile",email+"\n\nYour account is authenticated through Supabase. Your finance records are associated with this signed-in account.");
+    }else if(action==="theme"){
+      const light=document.body.classList.toggle("light-theme");
+      item.querySelector("span").textContent=light?"Switch to dark mode":"Switch to light mode";
+      try{localStorage.setItem("finova-theme",light?"light":"dark");}catch(error){}
+      showToast(light?"Light appearance enabled.":"Dark appearance enabled.");
+    }else if(action==="privacy"){
+      openInfo("Privacy & security","FINOVA uses Supabase authentication for account access. Keep your password and verification codes private. Never enter your card PIN, CVV, OTP or banking password into the assistant. Only enter finance information you are comfortable storing in your account. This prototype does not connect directly to bank accounts.");
+    }else if(action==="help"){
+      openInfo("Help & support","Use the left navigation to open your dashboard, transactions, budgets, savings goals and AI money lab. Use “Add transaction” to record money activity. For account access issues, check your sign-in email and Supabase authentication settings.");
+    }else if(action==="signout"){
+      document.getElementById("signOutButton")?.click();
+    }else if(action==="exit"){
+      document.getElementById("appExitButton")?.click();
+    }
+  });
+  const closeInfo=()=>{if(info?.open)info.close();};
+  document.getElementById("closeMoreInfo")?.addEventListener("click",closeInfo);
+  document.getElementById("doneMoreInfo")?.addEventListener("click",closeInfo);
+  info?.addEventListener("click",event=>{if(event.target===info)closeInfo();});
+  try{if(localStorage.getItem("finova-theme")==="light"){document.body.classList.add("light-theme");const label=menu.querySelector('[data-more-action="theme"] span');if(label)label.textContent="Switch to dark mode";}}catch(error){}
+})();
