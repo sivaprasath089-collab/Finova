@@ -189,7 +189,7 @@ render();
       }catch(error){waiting.remove();addMessage("I couldn't reach the live AI service: "+error.message+" You can still use the demo finance tools.");}
       return;
     }
-    const response=helpReply(clean);window.setTimeout(()=>addMessage("", "bot",response),180);
+    const response=window.FINOVA_BRAIN ? window.FINOVA_BRAIN.reply(clean,data) : helpReply(clean);window.setTimeout(()=>addMessage("", "bot",response),180);
   }
   form.addEventListener("submit",event=>{event.preventDefault();send(input.value);});
   document.getElementById("chatQuickPrompts").addEventListener("click",event=>{const button=event.target.closest("button[data-prompt]");if(button)send(button.dataset.prompt);});
