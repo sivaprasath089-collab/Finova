@@ -7,6 +7,15 @@
   const status=document.getElementById("authStatus"), password2=document.getElementById("authPasswordConfirm"), confirmField=document.getElementById("confirmField");
   let mode="signin";
   const say=(message,error=false)=>{status.textContent=message;status.dataset.error=error?"true":"false";};
+  const notify=(message,error=false)=>{
+    const toast=document.getElementById("toast");
+    if(!toast)return;
+    toast.textContent=message;
+    toast.dataset.error=error?"true":"false";
+    toast.classList.add("show");
+    clearTimeout(notify.timer);
+    notify.timer=setTimeout(()=>toast.classList.remove("show"),4500);
+  };
   const setMode=next=>{mode=next;modeLabel.textContent=mode==="signin"?"Welcome back":"Create your FINOVA account";submit.textContent=mode==="signin"?"Sign in":"Create account";toggle.textContent=mode==="signin"?"New to FINOVA? Create an account":"Already registered? Sign in";confirmField.hidden=mode==="signin";password2.required=mode==="signup";say("");};
   toggle.addEventListener("click",()=>setMode(mode==="signin"?"signup":"signin"));
   if(!client){
@@ -48,13 +57,25 @@
       if(mode==="signup"){
         if(password!==password2.value)throw new Error("Passwords do not match.");
         const {data,error}=await client.auth.signUp({email,password});if(error)throw error;
-        if(data.session){await showApp(data.user);say("Account created successfully.");}
-        else say("Account created. Check your email to confirm, then sign in.");
+        // Keep the user on the authentication screen during sign-up, even when
+        // Supabase has email confirmation disabled and returns an active session.
+        if(data.session) await client.auth.signOut();
+        setMode("signin");
+        showGate();
+        const successMessage=data.session
+          ?"Account created successfully! You can now sign in."
+          :"Account created successfully! Check your email to confirm your account, then sign in.";
+        say(successMessage);
+        notify(successMessage);
       }else{
         const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
         await showApp(data.user);
       }
-    }catch(error){say(error.message||"Authentication failed.",true);}
+    }catch(error){
+      const message=error.message||"Authentication failed.";
+      say(message,true);
+      notify(message,true);
+    }
     finally{submit.disabled=false;}
   });
   document.getElementById("signOutButton").addEventListener("click",async()=>{
@@ -87,7 +108,12 @@
     if(!client){showGate();return;}
     const {data:{session}}=await client.auth.getSession();
     if(session?.user)await showApp(session.user);else showGate();
-    client.auth.onAuthStateChange((_event,session)=>{if(session?.user)showApp(session.user);else showGate();});
+    client.auth.onAuthStateChange((event,session)=>{
+      // Supabase may emit SIGNED_IN immediately after sign-up. Do not open the
+      // dashboard while the registration flow is switching back to sign-in.
+      if(session?.user){if(mode!=="signup" && event!=="SIGNED_OUT")showApp(session.user);}
+      else showGate();
+    });
   })();
   setMode("signin");
 })();
