@@ -24,6 +24,7 @@
         <a class="nav-link" href="#budgets"><span class="nav-icon">▥</span>Budgets</a>
         <a class="nav-link" href="#savings"><span class="nav-icon">◎</span>Savings goals</a>
         <a class="nav-link" href="#insights"><span class="nav-icon">✧</span>AI insights</a>
+        <a class="nav-link" href="#ai-money-lab"><span class="nav-icon">✦</span>AI money lab</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="upgrade-card">
@@ -100,6 +101,17 @@
           </section>
           <section class="insight-card" id="insights"><div class="insight-top"><span class="ai-star">✦</span><span>FINOVA INTELLIGENCE</span><span class="insight-live">PREVIEW</span></div><h2>A little more insight.<br><em>A lot more confidence.</em></h2><p>Explore a sample money insight based on the demo transactions.</p><div class="insight-result" id="insightResult">Your demo spending is currently below your combined category budgets.</div><button class="insight-button" id="askAI">Generate demo insight <span>↗</span></button></section>
         </div>
+
+
+        <section class="section-block ai-money-lab" id="ai-money-lab">
+          <div class="section-title-row"><div><div class="eyebrow">YOUR PERSONAL MONEY CO-PILOT</div><h2>AI money lab</h2><p class="muted-copy">Smart expense tracking, budget planning, forecasts and savings suggestions.</p></div><span class="ai-lab-badge">✦ SMART TOOLS · DEMO</span></div>
+          <div class="ai-tools-grid">
+            <article class="surface-card ai-tool-card"><div class="ai-tool-icon">⌁</div><div class="eyebrow">01 · SMART EXPENSE TRACKER</div><h3>Where is your money going?</h3><p>Automatically groups your recorded demo expenses by category and highlights the largest spend area.</p><div id="aiExpenseBreakdown" class="ai-tool-result"></div><button class="ai-tool-button" id="refreshExpenseInsights">Analyse my expenses ↗</button></article>
+            <article class="surface-card ai-tool-card"><div class="ai-tool-icon">▤</div><div class="eyebrow">02 · AI BUDGET PLANNER</div><h3>Build a balanced monthly plan.</h3><div class="ai-plan-fields"><label>Monthly take-home income (₹)<input id="planIncome" type="number" min="0" value="50000"></label><label>Fixed monthly costs (₹)<input id="planFixed" type="number" min="0" value="18000"></label><label>Savings target (₹)<input id="planSavings" type="number" min="0" value="10000"></label></div><button class="ai-tool-button" id="createBudgetPlan">Create my budget plan ↗</button><div id="aiBudgetResult" class="ai-tool-result" aria-live="polite">Enter your figures and generate a suggested plan.</div></article>
+            <article class="surface-card ai-tool-card"><div class="ai-tool-icon">⌁</div><div class="eyebrow">03 · EXPENSE PREDICTION</div><h3>See where this month may end.</h3><p>Projects a simple month-end estimate from your current demo expense run-rate.</p><div id="aiForecastResult" class="ai-tool-result"></div><button class="ai-tool-button" id="runExpenseForecast">Predict month-end spend ↗</button></article>
+            <article class="surface-card ai-tool-card"><div class="ai-tool-icon">✧</div><div class="eyebrow">04 · SMART SAVINGS ASSISTANT</div><h3>Make room for your next goal.</h3><p>Finds a practical savings opportunity using the expenses and savings goal in this demo.</p><div id="aiSavingsResult" class="ai-tool-result"></div><button class="ai-tool-button" id="getSavingsTips">Find savings opportunities ↗</button></article>
+          </div>
+        </section>
 
         <footer class="footer"><a class="footer-brand" href="#overview">FINOVA<span>.</span></a><span>Your Wealth. Your Way.</span><span>Prototype v4 · Sample data only</span></footer>
         <p class="disclaimer">FINOVA is a demonstration prototype. Figures are sample data stored in this browser only. No bank account is connected, and AI insights are illustrative rather than financial advice.</p>
