@@ -6,6 +6,7 @@
   const submit=document.getElementById("authSubmit"), toggle=document.getElementById("authToggle");
   const status=document.getElementById("authStatus"), password2=document.getElementById("authPasswordConfirm"), confirmField=document.getElementById("confirmField");
   let mode="signin";
+  let registrationInProgress=false;
   const say=(message,error=false)=>{status.textContent=message;status.dataset.error=error?"true":"false";};
   const notify=(message,error=false)=>{
     const toast=document.getElementById("toast");
@@ -56,22 +57,26 @@
     try{
       if(mode==="signup"){
         if(password!==password2.value)throw new Error("Passwords do not match.");
-        const {data,error}=await client.auth.signUp({email,password});if(error)throw error;
-        // Keep the user on the authentication screen during sign-up, even when
-        // Supabase has email confirmation disabled and returns an active session.
+        registrationInProgress=true;
+        const {data,error}=await client.auth.signUp({email,password});
+        if(error)throw error;
+        // A successful signup may emit SIGNED_IN before this handler finishes.
+        // Suppress that event so the dashboard cannot replace the login screen.
         if(data.session) await client.auth.signOut();
         setMode("signin");
         showGate();
         const successMessage=data.session
-          ?"Account created successfully! You can now sign in."
-          :"Account created successfully! Check your email to confirm your account, then sign in.";
+          ?"Account created successfully! Please sign in with your new account."
+          :"Account created successfully! Please check your email for the confirmation link, then sign in.";
         say(successMessage);
         notify(successMessage);
+        registrationInProgress=false;
       }else{
         const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
         await showApp(data.user);
       }
     }catch(error){
+      registrationInProgress=false;
       const message=error.message||"Authentication failed.";
       say(message,true);
       notify(message,true);
@@ -109,9 +114,10 @@
     const {data:{session}}=await client.auth.getSession();
     if(session?.user)await showApp(session.user);else showGate();
     client.auth.onAuthStateChange((event,session)=>{
-      // Supabase may emit SIGNED_IN immediately after sign-up. Do not open the
-      // dashboard while the registration flow is switching back to sign-in.
-      if(session?.user){if(mode!=="signup" && event!=="SIGNED_OUT")showApp(session.user);}
+      // Ignore auth events caused by signup/signout while we deliberately return
+      // the user to the login form and display the registration result.
+      if(registrationInProgress)return;
+      if(session?.user){if(event!=="SIGNED_OUT")showApp(session.user);}
       else showGate();
     });
   })();
