@@ -12,7 +12,7 @@
 
   function getIntent(question) {
     const q = question.toLowerCase();
-    if (/\\b(hi|hello|hey|good morning|good evening)\\b/.test(q)) return "greeting";
+    if (/\b(hi|hello|hey|good morning|good evening)\b/.test(q)) return "greeting";
     if (includes(q, ["how much did i spend", "total expense", "total expenses", "my expenses", "how much have i spent"])) return "expenses";
     if (includes(q, ["where does most", "highest spending", "biggest expense", "spend the most", "top spending"])) return "top_category";
     if (includes(q, ["save", "savings", "saving goal", "reduce spending"])) return "savings";
@@ -62,7 +62,7 @@
       case "savings": {
         const goal = d.goal || {};
         const gap = Math.max(0, (Number(goal.target) || 0) - (Number(goal.saved) || 0));
-        const match = q.match(/(?:₹|rs\\.?\\s*)([0-9,]+)/i);
+        const match = q.match(/(?:₹|rs\.?\s*)([0-9,]+)/i);
         const target = match ? Number(match[1].replace(/,/g, "")) : 0;
         title = "A practical savings approach";
         body = target
