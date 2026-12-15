@@ -54,6 +54,7 @@
         <div class="top-actions">
           <span class="demo-pill"><i></i> PRIVATE ACCOUNT</span>
           <button class="icon-button notification" aria-label="Notifications">♧<b></b></button>
+          <div class="more-menu-wrap"><button class="icon-button more-menu-toggle" id="moreMenuToggle" type="button" aria-label="More options" aria-haspopup="true" aria-expanded="false">⋮</button><div class="more-menu" id="moreMenu" role="menu" aria-label="More options" hidden><button type="button" role="menuitem" data-more-action="account">👤 <span>Account &amp; profile</span></button><button type="button" role="menuitem" data-more-action="theme">◐ <span>Switch to light mode</span></button><button type="button" role="menuitem" data-more-action="privacy">🔐 <span>Privacy &amp; security</span></button><button type="button" role="menuitem" data-more-action="help">❔ <span>Help &amp; support</span></button><div class="more-menu-divider"></div><button type="button" role="menuitem" data-more-action="signout">↪ <span>Sign out</span></button><button type="button" role="menuitem" data-more-action="exit">× <span>Exit FINOVA</span></button></div></div>
           <div class="top-profile"><div class="avatar">S</div><div><strong>Welcome back</strong><span>Your personal finance</span></div></div>
         </div>
       </header>
@@ -162,6 +163,7 @@
     <div class="chat-footnote">Never share your card number, CVV, PIN, OTP or banking password here.</div>
   </section>
 
+  <dialog class="more-info-dialog" id="moreInfoDialog" aria-labelledby="moreInfoTitle"><div class="more-info-content"><div class="dialog-heading"><div><div class="eyebrow">FINOVA WORKSPACE</div><h2 id="moreInfoTitle">Information</h2></div><button type="button" class="dialog-close" id="closeMoreInfo" aria-label="Close">×</button></div><div id="moreInfoBody" class="more-info-body"></div><div class="dialog-actions"><button type="button" class="primary-button" id="doneMoreInfo">Done</button></div></div></dialog>
   <button class="app-exit-button" id="appExitButton" type="button" aria-label="Exit FINOVA" title="Exit FINOVA">×</button>
   <dialog class="exit-dialog" id="exitDialog" aria-labelledby="exitTitle"><div class="exit-dialog-content"><span class="eyebrow">FINOVA SESSION</span><h2 id="exitTitle">Do you want to exit?</h2><p>Your saved account data will remain safe. You can choose to stay in FINOVA or exit this app window.</p><div class="exit-dialog-actions"><button type="button" class="cancel-button" id="skipExit">Skip</button><button type="button" class="exit-confirm-button" id="confirmExit">Exit</button></div><p class="exit-dialog-note" id="exitNote" role="status" aria-live="polite"></p></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
