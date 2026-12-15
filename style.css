@@ -33,3 +33,6 @@
 .exit-confirm-button{border:1px solid #c9a45e;border-radius:7px;background:#c9a45e;color:#171710;padding:10px 18px;font-size:10px;font-weight:800}
 .exit-dialog-note{min-height:15px;margin-bottom:0;color:#e5ca91}
 @media(max-width:650px){.app-exit-button{top:10px;right:10px;width:33px;height:33px}.topbar{padding-right:54px}}
+
+/* FINOVA budget management dialog */
+#budgetDialog{max-width:440px}#budgetDialog .muted-copy{line-height:1.6;margin:12px 0 0}#budgetDialog button:disabled{opacity:.6;cursor:wait}
