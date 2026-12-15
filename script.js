@@ -90,7 +90,7 @@ document.getElementById("transactionForm").addEventListener("submit",event=>{
   const type=form.elements.type.value;const category=form.elements.category.value;
   data.transactions.unshift({id:"t"+Date.now(),name,category,type,amount,date:"Just now",icon:type==="income"?"↙":"•"});
   if(type==="income"){data.income+=amount;data.balance+=amount;}else{data.expense+=amount;data.balance-=amount;const budget=data.budgets.find(item=>item.name.toLowerCase()===category.toLowerCase());if(budget)budget.spent+=amount;}
-  saveData();render();form.reset();closeDialog();showToast("Transaction added to this demo.");
+  saveData();render();form.reset();closeDialog();showToast("Transaction added.");document.dispatchEvent(new CustomEvent("finova:transaction-created",{detail:{name,category,type,amount}}));
 });
 document.getElementById("transactionSearch").addEventListener("input",renderTransactions);
 document.getElementById("transactionFilter").addEventListener("change",renderTransactions);
@@ -104,6 +104,7 @@ document.getElementById("askAI").addEventListener("click",()=>{
 });
 document.getElementById("menuToggle").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
 document.querySelectorAll(".nav-link").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".nav-link").forEach(item=>item.classList.remove("active"));link.classList.add("active");document.getElementById("sidebar").classList.remove("open");}));
+window.FINOVA_APP={setData(next){data=next;render();},getData(){return data;}};
 render();
 
 /* FINOVA Assistant: transparent prototype data; replace with verified live feeds + secure AI backend later. */
