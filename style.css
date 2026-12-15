@@ -16,3 +16,20 @@
 .auth-submit{width:100%;height:45px;margin-top:10px;border:0;border-radius:8px;background:linear-gradient(120deg,#e0c17e,#b58c47);color:#171710;font-weight:800;cursor:pointer}.auth-submit:disabled{opacity:.6;cursor:wait}
 .auth-toggle{width:100%;margin-top:17px;border:0;background:none;color:#e1c584;font-size:11px;cursor:pointer}.auth-status{min-height:20px;margin-top:12px;color:#9bc6a4;font-size:11px;line-height:1.5}.auth-status[data-error=true]{color:#f0a49a}.auth-security{margin-top:17px;padding-top:14px;border-top:1px solid #34372e;color:#818579;font-size:9px;line-height:1.6}
 .account-actions{display:flex;align-items:center;gap:10px}.signout-button{border:1px solid #5a4b31;border-radius:7px;background:#28271f;color:#e0c88e;padding:9px 12px;font-size:9px;cursor:pointer}
+
+/* Password visibility and app exit confirmation */
+.password-control{display:flex;align-items:center;position:relative}
+.password-control input{padding-right:62px}
+.password-visibility{position:absolute;right:9px;border:0;background:transparent;color:#e1c584;font-size:10px;font-weight:700;padding:7px}
+.auth-input-help{margin:10px 0 0;color:#85897d;font-size:9px;line-height:1.5}
+.app-exit-button{position:fixed;top:14px;right:16px;z-index:60;width:36px;height:36px;border:1px solid #675638;border-radius:50%;background:#24251f;color:#e5ca91;font-size:24px;line-height:1;box-shadow:0 5px 18px #0006}
+.app-exit-button:hover{background:#3a3020;border-color:#c9a45e}
+.exit-dialog{width:min(420px,calc(100% - 30px));padding:0;border:1px solid #625337;border-radius:16px;background:#191b17;color:#f3f0e8;box-shadow:0 25px 90px #000b}
+.exit-dialog::backdrop{background:#050604bb;backdrop-filter:blur(4px)}
+.exit-dialog-content{padding:27px}
+.exit-dialog h2{font:800 22px Manrope,sans-serif;margin:9px 0}
+.exit-dialog p{font-size:11px;line-height:1.65;color:#aeb1a5}
+.exit-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.exit-confirm-button{border:1px solid #c9a45e;border-radius:7px;background:#c9a45e;color:#171710;padding:10px 18px;font-size:10px;font-weight:800}
+.exit-dialog-note{min-height:15px;margin-bottom:0;color:#e5ca91}
+@media(max-width:650px){.app-exit-button{top:10px;right:10px;width:33px;height:33px}.topbar{padding-right:54px}}
