@@ -39,7 +39,7 @@
   function getIntent(question) {
     const q = normalise(question);
     if (/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q)) return "greeting";
-    if (has(q, ["where do i spend", "where does most", "biggest spending", "highest spending", "biggest expense", "spend the most", "top spending", "largest category", "which category"])) return "top_category";
+    if (has(q, ["where do i spend", "where does my money go", "where is my money going", "where does my money go", "where is my money", "where does most", "biggest spending", "highest spending", "biggest expense", "spend the most", "top spending", "largest category", "which category", "what do i spend most on", "what takes most of my money", "what am i spending on"])) return "top_category";
     if (has(q, ["how much did i spend", "how much have i spent", "total expense", "total expenses", "my expenses", "total spending", "how much money went out", "expense total"])) return "expenses";
     if (has(q, ["recent transaction", "latest transaction", "show transactions", "list transactions", "my transactions"])) return "transactions";
     if (has(q, ["save", "savings", "saving goal", "reduce spending", "cut expenses", "save money"])) return "savings";
