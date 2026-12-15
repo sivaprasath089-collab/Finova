@@ -71,3 +71,80 @@
   body.menu-open .sidebar-backdrop{opacity:1;visibility:visible;pointer-events:auto}
 }
 @media(prefers-reduced-motion:reduce){.sidebar,.sidebar-backdrop{transition:none}}
+
+/* FINOVA responsive alignment pass — desktop, tablet and mobile */
+@media (min-width:651px){
+  .main-area{min-width:0}
+  .page-content{width:100%;min-width:0}
+  .dashboard-grid,.lower-grid,.metrics-grid,.ai-tools-grid{min-width:0}
+  .surface-card,.metric-card,.ai-tool-card,.insight-card{min-width:0}
+}
+@media (max-width:1150px){
+  .page-content{padding-left:clamp(18px,3vw,30px);padding-right:clamp(18px,3vw,30px)}
+  .topbar{padding-left:clamp(18px,3vw,30px);padding-right:clamp(18px,3vw,30px)}
+  .dashboard-grid{grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:16px}
+  .lower-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+  .metric-card,.surface-card,.insight-card{min-width:0}
+}
+@media (max-width:850px) and (min-width:651px){
+  .sidebar{width:205px;padding-left:15px;padding-right:15px}
+  .main-area{margin-left:205px}
+  .topbar{padding-left:22px;padding-right:22px}
+  .page-content{padding:26px 22px 20px}
+  .dashboard-grid,.lower-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+  .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ai-tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero-art{right:-55px;opacity:.35}
+}
+@media (max-width:650px){
+  .menu-toggle{left:6px!important;top:10px!important;width:42px;height:42px}
+  .topbar{padding-left:8px!important;padding-right:48px!important;gap:8px}
+  .breadcrumb{margin-left:48px!important;min-width:0;white-space:nowrap}
+  .top-actions{margin-left:auto;min-width:0;gap:8px}
+  .demo-pill{white-space:nowrap}
+  .page-content{width:100%;max-width:100%;padding:22px 14px max(24px,env(safe-area-inset-bottom))}
+  .page-heading{width:100%;gap:12px}
+  .page-heading h1{font-size:clamp(25px,7vw,32px);line-height:1.16}
+  .page-heading .primary-button{width:100%;min-height:44px}
+  .hero-card{width:100%;min-width:0;padding:22px 18px;min-height:210px}
+  .hero-copy{max-width:100%;min-width:0}
+  .hero-copy h2{font-size:clamp(24px,7vw,29px);line-height:1.2}
+  .hero-copy p{max-width:270px;line-height:1.6}
+  .hero-art{right:-210px;opacity:.18}
+  .section-block,.dashboard-grid,.lower-grid{width:100%;min-width:0}
+  .section-title-row{align-items:flex-start;gap:10px;flex-wrap:wrap}
+  .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .metric-card{min-width:0;padding:12px 11px;overflow:hidden}
+  .metric-top{gap:6px;font-size:10px}
+  .metric-value{font-size:clamp(17px,5vw,21px);overflow-wrap:anywhere}
+  .metric-foot{font-size:9px;line-height:1.45}
+  .dashboard-grid,.lower-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .surface-card,.insight-card{width:100%;min-width:0;padding:15px}
+  .card-heading{gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .card-heading h2,.section-title-row h2{font-size:18px}
+  .transaction-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+  .search-box,.transaction-toolbar select{width:100%;min-width:0;min-height:42px}
+  .transaction-list,.budget-list,.goal-content{min-width:0}
+  .transaction-item,.goal-title-row,.goal-amounts{gap:8px;flex-wrap:wrap}
+  .goal-content{align-items:flex-start}
+  .ai-tools-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .ai-tool-card{padding:16px}
+  .ai-plan-fields input{font-size:16px;min-height:42px}
+  .ai-tool-button,.subtle-button{min-height:42px}
+  .footer{align-items:flex-start}
+  .disclaimer{line-height:1.6}
+  .chat-launcher{right:12px;bottom:12px;min-height:44px}
+  .chat-panel{right:8px;bottom:68px;width:calc(100vw - 16px);max-width:420px}
+  .transaction-dialog,.exit-dialog{width:calc(100vw - 24px);max-width:440px;max-height:calc(100dvh - 24px);overflow:auto}
+  .form-row{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:390px){
+  .page-content{padding-left:11px;padding-right:11px}
+  .topbar{padding-right:44px!important}
+  .demo-pill{font-size:6px;letter-spacing:.7px;padding:5px 6px}
+  .metrics-grid{gap:8px}
+  .metric-card{padding:10px 9px}
+  .metric-value{font-size:17px}
+  .hero-card{padding:20px 15px}
+  .surface-card,.insight-card{padding:13px}
+}
