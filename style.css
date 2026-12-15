@@ -36,3 +36,10 @@
 
 /* FINOVA budget management dialog */
 #budgetDialog{max-width:440px}#budgetDialog .muted-copy{line-height:1.6;margin:12px 0 0}#budgetDialog button:disabled{opacity:.6;cursor:wait}
+
+/* FINOVA budget threshold alerts */
+.budget-status{margin:0;font-size:8px;line-height:1.5}
+.budget-status.warning,.budget-alert-item.warning{color:#e4b078}
+.budget-status.over,.budget-alert-item.over{color:#ef9288}
+.budget-alerts{display:grid;gap:7px;margin-top:14px;padding:11px 12px;border:1px solid #55452f;border-radius:8px;background:#211f19}
+.budget-alert-item{margin:0;font-size:9px;line-height:1.5}
