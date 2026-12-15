@@ -50,3 +50,31 @@ for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = u
 grant select, insert, update, delete on public.transactions to authenticated;
 grant select, insert, update, delete on public.budgets to authenticated;
 grant select, insert, update, delete on public.savings_goals to authenticated;
+
+-- Create starter budget categories and a sample goal for every new FINOVA account.
+create or replace function public.create_finova_defaults()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.budgets(user_id,category,monthly_limit,spent) values
+    (new.id,'Food & dining',6000,0),
+    (new.id,'Transport',3000,0),
+    (new.id,'Shopping',5000,0),
+    (new.id,'Bills',5000,0),
+    (new.id,'Entertainment',2000,0)
+  on conflict (user_id,category) do nothing;
+
+  insert into public.savings_goals(user_id,name,saved_amount,target_amount)
+  select new.id,'First savings goal',0,10000
+  where not exists (select 1 from public.savings_goals where user_id=new.id);
+  return new;
+end;
+$$;
+
+drop trigger if exists on_finova_user_created on auth.users;
+create trigger on_finova_user_created
+after insert on auth.users
+for each row execute procedure public.create_finova_defaults();
