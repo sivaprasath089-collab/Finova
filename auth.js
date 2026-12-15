@@ -1,0 +1,81 @@
+/* FINOVA authentication + Supabase data layer. Browser keys must be publishable/anon only. */
+(() => {
+  const config=window.FINOVA_CONFIG||{}, client=window.finovaSupabase;
+  const gate=document.getElementById("authGate"), app=document.querySelector(".app-shell");
+  const form=document.getElementById("authForm"), modeLabel=document.getElementById("authModeLabel");
+  const submit=document.getElementById("authSubmit"), toggle=document.getElementById("authToggle");
+  const status=document.getElementById("authStatus"), password2=document.getElementById("authPasswordConfirm");
+  let mode="signin";
+  const say=(message,error=false)=>{status.textContent=message;status.dataset.error=error?"true":"false";};
+  const setMode=next=>{mode=next;modeLabel.textContent=mode==="signin"?"Welcome back":"Create your FINOVA account";submit.textContent=mode==="signin"?"Sign in":"Create account";toggle.textContent=mode==="signin"?"New to FINOVA? Create an account":"Already registered? Sign in";password2.hidden=mode==="signin";password2.required=mode==="signup";say("");};
+  toggle.addEventListener("click",()=>setMode(mode==="signin"?"signup":"signin"));
+  if(!client){
+    say("Connect Supabase first: check config.js and the project URL / publishable key.",true);
+  }
+  const showGate=()=>{gate.hidden=false;app.hidden=true;};
+  const showApp=async user=>{
+    gate.hidden=true;app.hidden=false;
+    const label=document.querySelector(".side-user strong");if(label)label.textContent=user.email||"FINOVA member";
+    const welcome=document.querySelector(".top-profile strong");if(welcome)welcome.textContent="Welcome back";
+    await loadUserData(user.id);
+  };
+  async function loadUserData(userId){
+    if(!window.FINOVA_APP)return;
+    try{
+      const [tx,budgets,goals]=await Promise.all([
+        client.from("transactions").select("*").eq("user_id",userId).order("occurred_at",{ascending:false}).limit(500),
+        client.from("budgets").select("*").eq("user_id",userId),
+        client.from("savings_goals").select("*").eq("user_id",userId).order("created_at",{ascending:false}).limit(1)
+      ]);
+      for(const result of [tx,budgets,goals])if(result.error)throw result.error;
+      const transactions=tx.data.map(t=>({id:t.id,name:t.description,category:t.category,type:t.type,amount:Number(t.amount),date:new Date(t.occurred_at).toLocaleDateString("en-IN"),icon:t.type==="income"?"↙":"•"}));
+      const income=transactions.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+      const expense=transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+      const goal=goals.data[0];
+      const next={balance:income-expense,income,expense,transactions,
+        budgets:budgets.data.map(b=>({name:b.category,spent:Number(b.spent),limit:Number(b.monthly_limit)})),
+        goal:goal?{name:goal.name,saved:Number(goal.saved_amount),target:Number(goal.target_amount)}:{name:"First savings goal",saved:0,target:0}};
+      window.FINOVA_APP.setData(next);
+      say("");
+    }catch(error){console.error("FINOVA database load:",error);say("Signed in, but database setup is incomplete. Run supabase/schema.sql in Supabase SQL Editor. "+(error.message||""),true);}
+  }
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();if(!client){say("Supabase is not initialized. Verify config.js.",true);return;}
+    const email=document.getElementById("authEmail").value.trim();
+    const password=document.getElementById("authPassword").value;
+    submit.disabled=true;
+    try{
+      if(mode==="signup"){
+        if(password!==password2.value)throw new Error("Passwords do not match.");
+        const {data,error}=await client.auth.signUp({email,password});if(error)throw error;
+        if(data.session){await showApp(data.user);say("Account created successfully.");}
+        else say("Account created. Check your email to confirm, then sign in.");
+      }else{
+        const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
+        await showApp(data.user);
+      }
+    }catch(error){say(error.message||"Authentication failed.",true);}
+    finally{submit.disabled=false;}
+  });
+  document.getElementById("signOutButton").addEventListener("click",async()=>{
+    const {error}=await client.auth.signOut();if(error){say(error.message,true);return;}showGate();setMode("signin");
+  });
+  window.FINOVA_DB={
+    async insertTransaction(t){
+      const {data:{user}}=await client.auth.getUser();if(!user)throw new Error("Please sign in first.");
+      const {error}=await client.from("transactions").insert({user_id:user.id,description:t.name,category:t.category,type:t.type,amount:t.amount,occurred_at:new Date().toISOString()});
+      if(error)throw error;
+    }
+  };
+  document.addEventListener("finova:transaction-created",async e=>{
+    try{await window.FINOVA_DB.insertTransaction(e.detail);say("");}
+    catch(error){console.error(error);say("Could not save transaction to the database: "+error.message,true);}
+  });
+  (async()=>{
+    if(!client){showGate();return;}
+    const {data:{session}}=await client.auth.getSession();
+    if(session?.user)await showApp(session.user);else showGate();
+    client.auth.onAuthStateChange((_event,session)=>{if(session?.user)showApp(session.user);else showGate();});
+  })();
+  setMode("signin");
+})();
