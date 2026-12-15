@@ -171,8 +171,23 @@ render();
     if(/hello|hi|hey/.test(q))return "<strong>Hello! Welcome to FINOVA.</strong><p>Ask me to compare credit cards, explore offer tips, find budget shopping ideas, review bank products or plan your spending.</p>";
     return "<strong>I can help with that.</strong><p>Try asking: “Compare credit cards”, “Show card offers”, “Shopping under ₹3000”, “Compare bank savings products” or “Help me plan monthly spending”.</p><p>Live bank rates, eligibility checks and merchant offers are not connected yet, so I won't invent them.</p>";
   }
-  function send(text){
-    const clean=text.trim();if(!clean)return;addMessage(clean,"user");input.value="";
+  async function send(text){
+    const clean=text.trim();if(!clean)return;
+    addMessage(clean,"user");input.value="";
+    const config=window.FINOVA_CONFIG||{};
+    const client=window.finovaSupabase;
+    if(config.supabaseUrl&&config.supabaseAnonKey&&client){
+      const {data:{session}}=await client.auth.getSession();
+      if(!session){addMessage("Please sign in to FINOVA to use the live AI assistant. Your demo tools remain available. ");return;}
+      const waiting=document.createElement("div");waiting.className="chat-message bot-message";waiting.innerHTML='<div class="message-avatar">F</div><div class="message-bubble chat-typing">FINOVA is thinking…</div>';messages.append(waiting);messages.scrollTop=messages.scrollHeight;
+      try{
+        const response=await fetch(config.supabaseUrl+"/functions/v1/finova-ai",{method:"POST",headers:{"Content-Type":"application/json","apikey":config.supabaseAnonKey,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({messages:[{role:"user",content:clean}],context:{income:data.income,expenses:data.expense,transactions:data.transactions.slice(-30),budgets:data.budgets,goal:data.goal}})});
+        const result=await response.json();waiting.remove();
+        if(!response.ok)throw new Error(result.error||"AI request failed");
+        addMessage("", "bot", "<p>"+esc(result.answer).replace(/\n/g,"<br>")+"</p>");
+      }catch(error){waiting.remove();addMessage("I couldn't reach the live AI service: "+error.message+" You can still use the demo finance tools.");}
+      return;
+    }
     const response=helpReply(clean);window.setTimeout(()=>addMessage("", "bot",response),180);
   }
   form.addEventListener("submit",event=>{event.preventDefault();send(input.value);});
