@@ -148,3 +148,30 @@
   .hero-card{padding:20px 15px}
   .surface-card,.insight-card{padding:13px}
 }
+
+/* FINOVA three-dot options menu */
+.more-menu-wrap{position:relative;display:flex;align-items:center}
+.more-menu-toggle{font-size:23px;font-weight:800;line-height:1}
+.more-menu{position:absolute;top:calc(100% + 12px);right:0;width:224px;padding:7px;border:1px solid #51452f;border-radius:12px;background:#1b1d18;box-shadow:0 18px 50px #000b;z-index:100;display:grid;gap:3px}
+.more-menu[hidden]{display:none!important}
+.more-menu button{display:flex;align-items:center;gap:11px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#e9e6dc;text-align:left;font-size:11px;cursor:pointer}
+.more-menu button:hover,.more-menu button:focus-visible{background:#302b20;outline:1px solid #665738}
+.more-menu button span{flex:1}
+.more-menu-divider{height:1px;background:#38382d;margin:4px 3px}
+.more-info-dialog{width:min(440px,calc(100% - 28px));border:1px solid #51452f;border-radius:13px;background:#191b17;color:var(--text);padding:23px;box-shadow:0 25px 90px #000b}
+.more-info-dialog::backdrop{background:#050604bb;backdrop-filter:blur(4px)}
+.more-info-content .dialog-heading{margin-bottom:14px}
+.more-info-content h2{font:700 20px var(--display);margin:5px 0 0}
+.more-info-body{white-space:pre-line;color:#c5c7bd;font-size:12px;line-height:1.8}
+.more-info-content .dialog-actions{margin-top:18px}
+@media(max-width:650px){.more-menu{position:fixed;top:62px;right:10px;width:min(240px,calc(100vw - 20px))}.top-actions{gap:7px}.more-menu-toggle{width:36px;height:36px}}
+/* Optional light appearance, persisted on this device */
+body.light-theme{--text:#24251f;--muted:#62665c;--line:#d8d3c6;--gold-light:#8b692f;background:#f4f2ec;color:#24251f}
+body.light-theme .main-area,body.light-theme .topbar,body.light-theme .page-content{background:#f4f2ec;color:#24251f}
+body.light-theme .surface-card,body.light-theme .metric-card,body.light-theme .hero-card,body.light-theme .insight-card{background:#fff;border-color:#ded8c9;color:#24251f}
+body.light-theme .top-profile strong,body.light-theme .card-heading h2,body.light-theme .section-title-row h2,body.light-theme .page-heading h1,body.light-theme .hero-copy h2,body.light-theme .ai-tool-card h3{color:#24251f}
+body.light-theme .top-profile span,body.light-theme .muted-copy,body.light-theme .page-heading .subheading,body.light-theme .hero-copy p,body.light-theme .ai-tool-card>p{color:#62665c}
+body.light-theme .more-menu,body.light-theme .more-info-dialog{background:#fff;color:#24251f;border-color:#d8d3c6}
+body.light-theme .more-menu button{color:#24251f}
+body.light-theme .more-menu button:hover{background:#f1ecdf}
+body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;color:#24251f}
