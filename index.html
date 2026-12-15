@@ -13,7 +13,7 @@
 </head>
 <body>
   <section class="auth-gate" id="authGate" hidden><div class="auth-card"><div class="auth-brand"><span class="auth-brand-mark">F</span> FINOVA<span style="color:#c9a45e">.</span></div><div class="eyebrow">YOUR WEALTH. YOUR WAY.</div><h1 id="authModeLabel">Welcome back</h1><p>Sign in to securely access your personal finance workspace.</p><form id="authForm"><label class="auth-field">Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label class="auth-field">Password<input id="authPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label><label class="auth-field" id="confirmField" hidden>Confirm password<input id="authPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password"></label><button class="auth-submit" id="authSubmit" type="submit">Sign in</button></form><button class="auth-toggle" id="authToggle" type="button">New to FINOVA? Create an account</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-security">Protected by Supabase authentication. Your finance records are private to your account. Never share OTPs, passwords, card numbers or CVV.</div></div></section>
-  <div class="app-shell">
+  <div class="app-shell" hidden>
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#overview" aria-label="FINOVA home">
         <span class="brand-mark">F</span><span class="brand-name">FINOVA<span class="brand-dot">.</span></span>
@@ -42,7 +42,7 @@
         <button class="icon-button menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
         <div class="breadcrumb">Workspace <span>/</span> <strong>Overview</strong></div>
         <div class="top-actions">
-          <span class="demo-pill"><i></i> DEMO MODE</span>
+          <span class="demo-pill"><i></i> PRIVATE ACCOUNT</span>
           <button class="icon-button notification" aria-label="Notifications">♧<b></b></button>
           <div class="top-profile"><div class="avatar">S</div><div><strong>Welcome back</strong><span>Your personal finance</span></div></div>
         </div>
@@ -114,8 +114,8 @@
           </div>
         </section>
 
-        <footer class="footer"><a class="footer-brand" href="#overview">FINOVA<span>.</span></a><span>Your Wealth. Your Way.</span><span>Prototype v4 · Sample data only</span></footer>
-        <p class="disclaimer">FINOVA is a demonstration prototype. Figures are sample data stored in this browser only. No bank account is connected, and AI insights are illustrative rather than financial advice.</p>
+        <footer class="footer"><a class="footer-brand" href="#overview">FINOVA<span>.</span></a><span>Your Wealth. Your Way.</span><span>Connected account · User-entered data</span></footer>
+        <p class="disclaimer">FINOVA stores transactions you enter in your private Supabase account. It does not connect to bank accounts or fetch live card offers. Planning tools use transparent calculations and are educational, not financial advice.</p>
       </div>
     </main>
   </div>
