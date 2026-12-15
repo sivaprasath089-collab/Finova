@@ -1,73 +1,67 @@
-# FINOVA V5 — AI Finance Companion
+# FINOVA — Supabase-connected finance app
 
-Premium charcoal-and-gold personal finance prototype with:
-- Expense category insights and budget planning
-- A transparent, straight-line month-end expense estimate
-- Savings suggestions based on recorded demo data
-- Finance offers/card/bank-product comparison guidance (sample-only, not live offers)
-- Secure AI chat through a Supabase Edge Function (OpenAI key stays server-side)
+FINOVA is a premium charcoal-and-gold personal finance web app. This repository now includes:
+- Email/password sign-up, sign-in and sign-out using Supabase Auth.
+- Per-user PostgreSQL tables for transactions, budgets and savings goals.
+- Row Level Security (RLS) policies restricting each user's records to their own account.
+- New-account starter budget categories and a starter savings goal.
+- Transaction creation saved to the signed-in user's Supabase database.
+- Existing dashboard calculations and AI Money Lab tools.
+- Optional secure AI assistant Edge Function (requires a server-side OpenAI key).
 
-## Important status
-The current browser dashboard still uses demo/local data. The AI chat becomes live only after you configure Supabase Auth, the Edge Function, and an OpenAI API key. No bank connection or live offers feed is included. Never commit secrets.
+## Important limitations
+FINOVA does not connect to bank accounts, fetch live credit-card offers, or import transactions automatically. Users enter transactions themselves. Expense prediction and budget planning are transparent calculations, not a trained machine-learning model. The optional AI assistant is separate and requires its Edge Function deployment. This is a hackathon MVP, not a regulated banking product.
 
-## 1. Create a Supabase project
-Create a project at https://supabase.com/dashboard. In Authentication > Providers, enable Email. In Authentication settings, configure your site's URL and redirect URLs.
+## 1. Configure the Supabase project
+1. Create/open your project at https://supabase.com/dashboard.
+2. In **Project Settings → API**, copy the Project URL and the publishable key (or legacy anon key).
+3. In **Authentication → Providers**, enable Email.
+4. In **Authentication → URL Configuration**, add your local URL (for example `http://127.0.0.1:5500`) and your deployed app URL to the allowed redirect URLs.
+5. In **Authentication → Email**, decide whether email confirmation is required. If enabled, users must confirm their email before signing in.
 
 ## 2. Configure the browser client
-Copy `config.example.js` to `config.js` and fill in:
-- Supabase Project URL
-- Supabase publishable/anon key (safe for browser only when RLS is enabled)
+In the repository root (the same folder as `index.html`), create a file named `config.js`:
 
-The publishable/anon key is not a secret. Never put a service_role key or OpenAI key in browser files.
-
-## 3. Add Supabase Auth to your app
-The AI endpoint intentionally requires a valid Supabase user session. Before calling it, initialize the Supabase JS client with your project URL and publishable key, provide sign-up/sign-in UI, and make the signed-in session available as `window.finovaSupabase`. This repository's current prototype does not yet include the complete authentication screens.
-
-Example client initialization (after loading the Supabase JS v2 CDN):
 ```js
-window.finovaSupabase = supabase.createClient(
-  window.FINOVA_CONFIG.supabaseUrl,
-  window.FINOVA_CONFIG.supabaseAnonKey
-);
+window.FINOVA_CONFIG = {
+  supabaseUrl: "https://YOUR_PROJECT_REF.supabase.co",
+  supabaseAnonKey: "YOUR_PUBLISHABLE_OR_ANON_KEY"
+};
 ```
 
-## 4. Deploy the Edge Function
-Install Supabase CLI, sign in, link your project, then from this repository root run:
+Use only the publishable/anon key in this browser file. Never put a service-role key or OpenAI API key in it. `config.js` is ignored by Git and should not be committed.
+
+## 3. Create the database tables and security policies
+1. Open Supabase **SQL Editor**.
+2. Open `supabase/schema.sql` from this repository.
+3. Copy the complete SQL into the SQL Editor and click **Run**.
+4. Confirm the three tables exist: `transactions`, `budgets`, `savings_goals`.
+
+The SQL enables RLS and scopes access by `auth.uid() = user_id). It also creates starter budgets and a starter goal when a new account is created. Run it once per Supabase project.
+
+## 4. Run FINOVA locally
+1. Open the repository root in VS Code — not the old `FINOVA_V3_Prototype` subfolder.
+2. Start Live Server from the root `index.html`.
+3. Open the local site, create an account, and sign in.
+4. Add a transaction. It should appear in the dashboard and be stored in Supabase.
+5. Sign out and sign in again to confirm the record remains.
+
+If email confirmation is enabled, confirm the email before signing in. If you see a database setup error, check that `supabase/schema.sql` ran successfully and that the Project URL/key in root `config.js` are correct.
+
+## 5. Optional live AI assistant
+The AI function is at `supabase/functions/finova-ai/index.ts`. It requires an OpenAI API key stored as a Supabase Edge Function secret, never in browser code. From the repository root, after installing the Supabase CLI and linking your project:
+
 ```bash
 supabase login
 supabase link --project-ref YOUR_PROJECT_REF
 supabase secrets set OPENAI_API_KEY=YOUR_OPENAI_API_KEY
 supabase functions deploy finova-ai
 ```
-The function code is at `supabase/functions/finova-ai/index.ts`. Supabase supplies `SUPABASE_URL` and `SUPABASE_ANON_KEY` to the function. Do not disable JWT verification.
 
-## 5. Frontend call pattern
-After the user signs in:
-```js
-const { data: { session } } = await window.finovaSupabase.auth.getSession();
-const response = await fetch(
-  window.FINOVA_CONFIG.supabaseUrl + "/functions/v1/finova-ai",
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "apikey": window.FINOVA_CONFIG.supabaseAnonKey,
-      "Authorization": "Bearer " + session.access_token
-    },
-    body: JSON.stringify({
-      messages: [{ role: "user", content: "Help me plan my budget." }],
-      context: { monthlyIncome: 30000, monthlyExpenses: 12000 }
-    })
-  }
-);
-const result = await response.json();
-```
+Keep JWT verification enabled. The function requires a signed-in user.
 
-## 6. Run locally
-Open `index.html` with VS Code Live Server. Without Supabase configuration, the assistant uses its clearly labelled demo responses. For Supabase-backed AI, deploy the function and complete the authentication/client wiring above.
-
-## Safety and data quality
-- Do not enter card numbers, CVV, PIN, OTP, or banking passwords.
-- Sample offers and sample bank profiles are not real promotions or product recommendations.
-- Add live bank/merchant data only from authorised, reliable sources and display retrieval timestamps and official terms.
-- Before storing real personal finance data, implement Row Level Security policies on every user-owned table.
+## Security notes
+- Never share passwords, OTPs, card numbers, CVV, bank credentials or secret API keys.
+- The browser publishable/anon key is designed to be public; RLS is what protects user data.
+- Do not expose the Supabase service-role key or OpenAI key in frontend files.
+- Before real-world use, add account recovery, stronger validation, audit logging, backups, privacy terms and security testing.
