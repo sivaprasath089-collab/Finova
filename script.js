@@ -54,16 +54,32 @@ function renderTransactions(){
 function renderBudgets(){
   const list=document.getElementById("budgetList");list.replaceChildren();
   data.budgets.forEach(item=>{
-    const pct=item.limit>0?Math.min(100,item.spent/item.limit*100):0;
+    const pct=item.limit>0?Math.max(0,item.spent/item.limit*100):0;
     const wrapper=document.createElement("div");wrapper.className="budget-item";
     const label=document.createElement("div");label.className="budget-label";
     const name=document.createElement("span");name.textContent=item.name;
     const amount=document.createElement("span");amount.textContent=money(item.spent)+" / "+money(item.limit);
     label.append(name,amount);
     const track=document.createElement("div");track.className="budget-track";
-    const fill=document.createElement("div");fill.className="budget-fill"+(pct>=90?" warn":"");fill.style.width=pct+"%";
-    track.append(fill);wrapper.append(label,track);list.append(wrapper);
+    const fill=document.createElement("div");fill.className="budget-fill"+(pct>=80?" warn":"");fill.style.width=Math.min(100,pct)+"%";
+    track.append(fill);wrapper.append(label,track);
+    if(pct>=100){const status=document.createElement("p");status.className="budget-status over";status.textContent="Budget exceeded by "+money(item.spent-item.limit)+".";wrapper.append(status);}
+    else if(pct>=80){const status=document.createElement("p");status.className="budget-status warning";status.textContent=Math.round(pct)+"% used · "+money(item.limit-item.spent)+" remaining.";wrapper.append(status);}
+    list.append(wrapper);
   });
+  const alerts=document.getElementById("budgetAlerts");
+  if(alerts){
+    alerts.replaceChildren();
+    const critical=data.budgets.filter(item=>item.limit>0&&item.spent>=item.limit);
+    const warning=data.budgets.filter(item=>item.limit>0&&item.spent>=item.limit*.8&&item.spent<item.limit);
+    if(critical.length||warning.length){
+      alerts.hidden=false;
+      critical.forEach(item=>{const p=document.createElement("p");p.className="budget-alert-item over";p.textContent="🔴 "+item.name+": budget exceeded by "+money(item.spent-item.limit)+".";alerts.append(p);});
+      warning.forEach(item=>{const p=document.createElement("p");p.className="budget-alert-item warning";p.textContent="🟡 "+item.name+": "+Math.round(item.spent/item.limit*100)+"% used. "+money(item.limit-item.spent)+" left.";alerts.append(p);});
+    }else{
+      alerts.hidden=true;
+    }
+  }
 }
 function renderGoal(){
   const pct=data.goal.target>0?Math.min(100,data.goal.saved/data.goal.target*100):0;
