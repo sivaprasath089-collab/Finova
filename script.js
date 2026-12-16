@@ -97,7 +97,47 @@ function renderGoal(){
   document.getElementById("goalProgress").style.width=pct+"%";
   document.getElementById("goalSaved").textContent=money(goal.saved)+" saved";
 }
-function render(){renderMetrics();renderTransactions();renderBudgets();renderGoal();}
+function renderCategoryControls(){
+  const categories=data.categories||[];
+  const typeSelect=document.getElementById("transactionType");
+  const categorySelect=document.getElementById("transactionCategory");
+  const budgetSelect=document.getElementById("budgetCategory");
+  const selected=categorySelect.value;
+  const type=typeSelect.value;
+  const options=categories.filter(item=>item.type===type);
+  categorySelect.replaceChildren(...options.map(item=>{const option=document.createElement("option");option.value=item.name;option.textContent=item.name;return option;}));
+  if(options.some(item=>item.name===selected))categorySelect.value=selected;
+  const expenses=categories.filter(item=>item.type==="expense");
+  budgetSelect.replaceChildren(...expenses.map(item=>{const option=document.createElement("option");option.value=item.name;option.textContent=item.name;return option;}));
+  if(expenses.some(item=>item.name===budgetSelect.dataset.selected))budgetSelect.value=budgetSelect.dataset.selected;
+  renderCategoryManagement();
+}
+function renderCategoryManagement(){
+  const categories=data.categories||[];
+  [["expense","expenseCategoryList"],["income","incomeCategoryList"]].forEach(([type,id])=>{
+    const list=document.getElementById(id);if(!list)return;list.replaceChildren();
+    categories.filter(item=>item.type===type).forEach(item=>{
+      const row=document.createElement("div");row.className="category-row";
+      const label=document.createElement("span");label.textContent=item.name+(item.is_default?" · Default":"");
+      const actions=document.createElement("div");actions.className="category-row-actions";
+      if(!item.is_default){
+        const rename=document.createElement("button");rename.type="button";rename.textContent="Rename";rename.addEventListener("click",async()=>{
+          const name=window.prompt("Enter the new name for "+item.name+":",item.name);if(name===null)return;
+          try{await window.FINOVA_DB.renameCategory(item.id,name);await window.FINOVA_DB.refreshAccountData();showToast("Category renamed. Existing records were updated.");}
+          catch(error){showToast("Could not rename category: "+(error.message||"Please try again."));}
+        });
+        const remove=document.createElement("button");remove.type="button";remove.className="category-delete";remove.textContent="Delete";remove.addEventListener("click",async()=>{
+          if(!window.confirm("Delete the custom category "+item.name+"? This is allowed only when no transaction or budget uses it."))return;
+          try{await window.FINOVA_DB.deleteCategory(item.id);await window.FINOVA_DB.refreshAccountData();showToast("Category deleted.");}
+          catch(error){showToast("Could not delete category: "+(error.message||"Please try again."));}
+        });
+        actions.append(rename,remove);
+      }
+      row.append(label,actions);list.append(row);
+    });
+  });
+}
+function render(){renderMetrics();renderTransactions();renderBudgets();renderGoal();renderCategoryControls();}
 function showToast(message){
   const toast=document.getElementById("toast");toast.textContent=message;toast.classList.add("show");
   clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toast.classList.remove("show"),2600);
@@ -213,6 +253,18 @@ document.getElementById("budgetForm").addEventListener("submit",async event=>{
     renderBudgets();closeBudgetDialog();showToast("Monthly budget saved for "+category+".");
   }catch(error){console.error("FINOVA budget save:",error);showToast("Could not save budget: "+(error.message||"Please try again."));}
   finally{saveButton.disabled=false;}
+});
+document.getElementById("transactionType").addEventListener("change",renderCategoryControls);
+document.getElementById("budgetCategory").addEventListener("change",event=>{event.target.dataset.selected=event.target.value;});
+document.getElementById("categoryForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+  button.disabled=true;
+  try{
+    await window.FINOVA_DB.addCategory({name:form.elements.name.value,type:form.elements.type.value});
+    form.reset();await window.FINOVA_DB.refreshAccountData();showToast("Category added successfully.");
+  }catch(error){showToast("Could not add category: "+(error.message||"Please try again."));}
+  finally{button.disabled=false;}
 });
 document.getElementById("transactionSearch").addEventListener("input",renderTransactions);
 document.getElementById("transactionFilter").addEventListener("change",renderTransactions);
