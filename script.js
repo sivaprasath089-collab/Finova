@@ -44,7 +44,11 @@ function renderTransactions(){
     details.append(title,meta);
     const amount=document.createElement("strong");amount.className="transaction-amount "+(item.type==="income"?"amount-income":"amount-expense");
     amount.textContent=(item.type==="income"?"+ ":"− ")+money(item.amount);
-    row.append(symbol,details,amount);list.append(row);
+    const actions=document.createElement("div");actions.className="transaction-actions";
+    const edit=document.createElement("button");edit.type="button";edit.className="transaction-action";edit.textContent="Edit";edit.setAttribute("aria-label","Edit "+item.name);edit.addEventListener("click",()=>openEditTransaction(item.id));
+    const remove=document.createElement("button");remove.type="button";remove.className="transaction-action delete";remove.textContent="Delete";remove.setAttribute("aria-label","Delete "+item.name);remove.addEventListener("click",()=>deleteTransaction(item.id));
+    actions.append(edit,remove);
+    row.append(symbol,details,amount,actions);list.append(row);
   });
   const emptyState=document.getElementById("emptyTransactions");
   emptyState.hidden=items.length!==0;
@@ -99,8 +103,43 @@ function showToast(message){
   clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toast.classList.remove("show"),2600);
 }
 const dialog=document.getElementById("transactionDialog");
-function openDialog(){if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");document.getElementById("transactionName").focus();}
-function closeDialog(){dialog.close();}
+let editingTransactionId=null;
+function openDialog(){
+  editingTransactionId=null;
+  document.querySelector("#transactionForm .dialog-heading h2").textContent="Add transaction";
+  document.querySelector('#transactionForm button[type="submit"]').textContent="Save transaction";
+  document.getElementById("transactionForm").reset();
+  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+  document.getElementById("transactionName").focus();
+}
+function openEditTransaction(id){
+  const item=data.transactions.find(transaction=>transaction.id===id);
+  if(!item){showToast("This transaction is no longer available. Refresh and try again.");return;}
+  editingTransactionId=id;
+  const form=document.getElementById("transactionForm");
+  form.elements.name.value=item.name;
+  form.elements.amount.value=item.amount;
+  form.elements.type.value=item.type;
+  form.elements.category.value=item.category;
+  document.querySelector("#transactionForm .dialog-heading h2").textContent="Edit transaction";
+  form.querySelector('button[type="submit"]').textContent="Save changes";
+  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+  document.getElementById("transactionName").focus();
+}
+async function deleteTransaction(id){
+  const item=data.transactions.find(transaction=>transaction.id===id);
+  if(!item)return;
+  if(!window.confirm('Delete "'+item.name+'" ('+money(item.amount)+')? This cannot be undone.'))return;
+  try{
+    await window.FINOVA_DB.deleteTransaction(id);
+    await window.FINOVA_DB.refreshAccountData();
+    showToast("Transaction deleted.");
+  }catch(error){
+    console.error("FINOVA transaction delete:",error);
+    showToast("Could not delete transaction: "+(error.message||"Please try again."));
+  }
+}
+function closeDialog(){dialog.close();editingTransactionId=null;}
 document.getElementById("openTransaction").addEventListener("click",openDialog);
 document.getElementById("closeDialog").addEventListener("click",closeDialog);
 document.getElementById("cancelDialog").addEventListener("click",closeDialog);
@@ -112,26 +151,34 @@ document.getElementById("transactionForm").addEventListener("submit",async event
   const amount=Number(form.elements.amount.value);
   const type=form.elements.type.value;
   const category=form.elements.category.value;
-  if(!name||name.length>100||!Number.isFinite(amount)||amount<=0){showToast("Enter a description and a valid amount.");return;}
+  if(!name||name.length>50||!Number.isFinite(amount)||amount<=0){showToast("Enter a description (up to 50 characters) and a valid amount.");return;}
   const saveButton=form.querySelector('button[type="submit"]');
   saveButton.disabled=true;
   try{
-    if(!window.FINOVA_DB?.insertTransaction)throw new Error("Your secure database connection is not ready. Please sign in again.");
-    const saved=await window.FINOVA_DB.insertTransaction({name,category,type,amount});
-    const occurredAt=saved.occurred_at||new Date().toISOString();
-    data.transactions.unshift({id:saved.id,name:saved.description||name,category:saved.category||category,type:saved.type||type,amount:Number(saved.amount||amount),date:new Date(occurredAt).toLocaleDateString("en-IN"),occurredAt,icon:type==="income"?"↙":"•"});
-    recalculateTotals();
-    const month=localMonthKey(new Date());
-    const budget=data.budgets.find(item=>item.name.toLowerCase()===category.toLowerCase());
-    if(budget&&type==="expense")budget.spent=data.transactions.filter(item=>item.type==="expense"&&item.category===category&&localMonthKey(item.occurredAt)===month).reduce((sum,item)=>sum+Number(item.amount||0),0);
-    render();
-    form.reset();
-    closeDialog();
-    showToast("Transaction saved securely.");
-    document.dispatchEvent(new CustomEvent("finova:data-changed"));
+    if(editingTransactionId){
+      await window.FINOVA_DB.updateTransaction(editingTransactionId,{name,category,type,amount});
+      await window.FINOVA_DB.refreshAccountData();
+      closeDialog();
+      form.reset();
+      showToast("Transaction updated successfully.");
+    }else{
+      if(!window.FINOVA_DB?.insertTransaction)throw new Error("Your secure database connection is not ready. Please sign in again.");
+      const saved=await window.FINOVA_DB.insertTransaction({name,category,type,amount});
+      const occurredAt=saved.occurred_at||new Date().toISOString();
+      data.transactions.unshift({id:saved.id,name:saved.description||name,category:saved.category||category,type:saved.type||type,amount:Number(saved.amount||amount),date:new Date(occurredAt).toLocaleDateString("en-IN"),occurredAt,icon:type==="income"?"↙":"•"});
+      recalculateTotals();
+      const month=localMonthKey(new Date());
+      const budget=data.budgets.find(item=>item.name.toLowerCase()===category.toLowerCase());
+      if(budget&&type==="expense")budget.spent=data.transactions.filter(item=>item.type==="expense"&&item.category===category&&localMonthKey(item.occurredAt)===month).reduce((sum,item)=>sum+Number(item.amount||0),0);
+      render();
+      form.reset();
+      closeDialog();
+      showToast("Transaction saved securely.");
+      document.dispatchEvent(new CustomEvent("finova:data-changed"));
+    }
   }catch(error){
     console.error("FINOVA transaction save:",error);
-    showToast("Transaction was not saved: "+(error.message||"Please try again."));
+    showToast((editingTransactionId?"Update":"Save")+" failed: "+(error.message||"Please try again."));
   }finally{saveButton.disabled=false;}
 });
 const budgetDialog=document.getElementById("budgetDialog");
