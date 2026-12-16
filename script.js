@@ -3,15 +3,21 @@ const EMPTY_DATA = {balance:0,income:0,expense:0,transactions:[],budgets:[],goal
 let data = structuredClone(EMPTY_DATA);
 const money = value => "₹" + Number(value||0).toLocaleString("en-IN",{maximumFractionDigits:2});
 function recalculateTotals(){
+  const now=new Date();
+  const monthKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
   const totals=data.transactions.reduce((result,item)=>{
     const amount=Number(item.amount)||0;
-    if(item.type==="income")result.income+=amount;
-    else if(item.type==="expense")result.expense+=amount;
+    if(item.type==="income")result.allIncome+=amount;
+    else if(item.type==="expense")result.allExpense+=amount;
+    if(String(item.occurredAt||"").slice(0,7)===monthKey){
+      if(item.type==="income")result.monthIncome+=amount;
+      else if(item.type==="expense")result.monthExpense+=amount;
+    }
     return result;
-  },{income:0,expense:0});
-  data.balance=totals.income-totals.expense;
-  data.income=totals.income;
-  data.expense=totals.expense;
+  },{allIncome:0,allExpense:0,monthIncome:0,monthExpense:0});
+  data.balance=totals.allIncome-totals.allExpense;
+  data.income=totals.monthIncome;
+  data.expense=totals.monthExpense;
 }
 function renderMetrics(){
   document.getElementById("balance").textContent=money(data.balance);
@@ -72,6 +78,10 @@ function renderBudgets(){
 function renderGoal(){
   const goal=data.goal||{name:"Your first goal",saved:0,target:0};
   const pct=goal.target>0?Math.min(100,goal.saved/goal.target*100):0;
+  const name=document.getElementById("goalName");
+  const target=document.getElementById("goalTarget");
+  if(name)name.textContent=goal.name||"Your first goal";
+  if(target)target.textContent="Target "+money(goal.target);
   document.getElementById("goalPercent").textContent=Math.round(pct)+"%";
   document.getElementById("goalProgress").style.width=pct+"%";
   document.getElementById("goalSaved").textContent=money(goal.saved)+" saved";
@@ -196,7 +206,7 @@ document.querySelectorAll(".nav-link").forEach(link=>{
     requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
   });
 });
-window.FINOVA_APP={setData(next){data={...EMPTY_DATA,...next};recalculateTotals();render();},getData(){return data;}};
+window.FINOVA_APP={setData(next){data={...EMPTY_DATA,...next};recalculateTotals();render();document.dispatchEvent(new CustomEvent("finova:data-loaded"));},getData(){return data;}};
 render();
 
 /* FINOVA Assistant: transparent prototype data; replace with verified live feeds + secure AI backend later. */
@@ -301,6 +311,8 @@ render();
   $("aiSavingsResult").innerHTML='<strong>'+tip+'</strong><div class="ai-result-row"><span>Current goal</span><b>'+String(goal.name)+'</b></div><div class="ai-result-row"><span>Remaining to goal</span><strong>'+fmt(gap)+'</strong></div><p>Automate a realistic transfer after income arrives, keep an emergency buffer, and avoid cutting essential spending to meet a target.</p>';
  }
  $("refreshExpenseInsights").addEventListener("click",track);$("createBudgetPlan").addEventListener("click",plan);$("runExpenseForecast").addEventListener("click",forecast);$("getSavingsTips").addEventListener("click",saveTips);
+ document.addEventListener("finova:data-loaded",()=>{track();forecast();saveTips();});
+ document.addEventListener("finova:data-changed",()=>{track();forecast();saveTips();});
  track();forecast();saveTips();
 })();
 
