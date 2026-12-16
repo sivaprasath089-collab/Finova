@@ -210,3 +210,19 @@ body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;co
 #forgotPassword{display:block;margin:12px auto 0;color:var(--gold-light);background:transparent;border:0;font-size:12px;text-decoration:underline;text-underline-offset:3px}
 #forgotPassword[hidden]{display:none}
 #forgotPassword:disabled{opacity:.55;cursor:wait}
+
+
+/* Transaction management actions */
+.transaction-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.transaction-action{border:1px solid var(--line);border-radius:6px;background:#20221c;color:var(--gold-light);padding:6px 8px;font-size:9px;cursor:pointer}
+.transaction-action:hover{background:#343126;border-color:#8a7145}
+.transaction-action.delete{color:#e5a09a}
+.transaction-action.delete:hover{background:#382625;border-color:#92534d}
+.transaction-action:focus-visible{outline:2px solid var(--gold-light);outline-offset:2px}
+@media(max-width:520px){
+ .transaction-row{flex-wrap:wrap;gap:8px}
+ .transaction-details{flex:1 1 calc(100% - 55px);min-width:0}
+ .transaction-amount{margin-left:42px}
+ .transaction-actions{margin-left:auto}
+ .transaction-action{padding:7px 9px}
+}
