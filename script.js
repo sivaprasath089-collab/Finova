@@ -165,10 +165,28 @@ sidebarBackdrop?.setAttribute("aria-hidden","true");
 menuToggle.addEventListener("click",()=>setMobileMenu(!sidebar.classList.contains("open")));
 sidebarBackdrop?.addEventListener("click",()=>setMobileMenu(false));
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&sidebar.classList.contains("open"))setMobileMenu(false);});
-document.querySelectorAll(".nav-link").forEach(link=>link.addEventListener("click",()=>{
-  document.querySelectorAll(".nav-link").forEach(item=>{item.classList.remove("active");item.removeAttribute("aria-current");});
-  link.classList.add("active");link.setAttribute("aria-current","page");setMobileMenu(false);
-}));
+/* Reliable sidebar navigation: resolve each section, close the drawer, then scroll to it. */
+document.querySelectorAll(".nav-link").forEach(link=>{
+  link.addEventListener("click",event=>{
+    const hash=link.getAttribute("href");
+    const target=hash&&hash.startsWith("#")?document.getElementById(hash.slice(1)):null;
+    if(!target){
+      console.warn("FINOVA navigation target is missing:",hash);
+      showToast("This section is temporarily unavailable.");
+      return;
+    }
+    event.preventDefault();
+    document.querySelectorAll(".nav-link").forEach(item=>{
+      item.classList.remove("active");
+      item.removeAttribute("aria-current");
+    });
+    link.classList.add("active");
+    link.setAttribute("aria-current","page");
+    setMobileMenu(false);
+    if(location.hash!==hash) history.replaceState(null,"",hash);
+    requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
+  });
+});
 window.FINOVA_APP={setData(next){data=next;render();},getData(){return data;}};
 render();
 
