@@ -199,3 +199,9 @@ body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;co
     touch-action:manipulation;
   }
 }
+
+
+/* FINOVA mobile sign-in helper text visibility */
+@media(max-width:650px){
+  .auth-input-help{display:none!important}
+}
