@@ -38,30 +38,47 @@
   }
   const showGate=()=>{gate.hidden=false;app.hidden=true;};
   const showApp=async user=>{
-    gate.hidden=true;app.hidden=false;
-    const label=document.querySelector(".side-user strong");if(label)label.textContent=user.email||"FINOVA member";const pill=document.querySelector(".demo-pill");if(pill)pill.textContent="PRIVATE ACCOUNT";
-    const welcome=document.querySelector(".top-profile strong");if(welcome)welcome.textContent="Welcome back";
-    await loadUserData(user.id);
+    try{
+      await loadUserData(user.id);
+      gate.hidden=true;app.hidden=false;
+      const label=document.querySelector(".side-user strong");if(label)label.textContent=user.email||"FINOVA member";
+      const pill=document.querySelector(".demo-pill");if(pill)pill.textContent="PRIVATE ACCOUNT";
+      const welcome=document.querySelector(".top-profile strong");if(welcome)welcome.textContent="Welcome back";
+    }catch(error){
+      console.error("FINOVA could not open the account workspace:",error);
+      showGate();
+      say("Your account is signed in, but FINOVA could not load its database records. "+(error.message||"Please check the database setup and try again."),true);
+    }
   };
   async function loadUserData(userId){
-    if(!window.FINOVA_APP)return;
-    try{
-      const [tx,budgets,goals]=await Promise.all([
-        client.from("transactions").select("*").eq("user_id",userId).order("occurred_at",{ascending:false}).limit(500),
-        client.from("budgets").select("*").eq("user_id",userId),
-        client.from("savings_goals").select("*").eq("user_id",userId).order("created_at",{ascending:false}).limit(1)
-      ]);
-      for(const result of [tx,budgets,goals])if(result.error)throw result.error;
-      const transactions=tx.data.map(t=>({id:t.id,name:t.description,category:t.category,type:t.type,amount:Number(t.amount),date:new Date(t.occurred_at).toLocaleDateString("en-IN"),icon:t.type==="income"?"↙":"•"}));
-      const income=transactions.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
-      const expense=transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
-      const goal=goals.data[0];
-      const next={balance:income-expense,income,expense,transactions,
-        budgets:budgets.data.map(b=>({name:b.category,spent:transactions.filter(t=>t.type==="expense"&&t.category===b.category).reduce((sum,t)=>sum+t.amount,0),limit:Number(b.monthly_limit)})),
-        goal:goal?{name:goal.name,saved:Number(goal.saved_amount),target:Number(goal.target_amount)}:{name:"First savings goal",saved:0,target:0}};
-      window.FINOVA_APP.setData(next);
-      say("");
-    }catch(error){console.error("FINOVA database load:",error);say("Signed in, but database setup is incomplete. Run supabase/schema.sql in Supabase SQL Editor. "+(error.message||""),true);}
+    if(!window.FINOVA_APP)throw new Error("The FINOVA dashboard did not finish loading. Refresh the page.");
+    const [tx,budgets,goals]=await Promise.all([
+      client.from("transactions").select("*").eq("user_id",userId).order("occurred_at",{ascending:false}).limit(1000),
+      client.from("budgets").select("*").eq("user_id",userId).order("category"),
+      client.from("savings_goals").select("*").eq("user_id",userId).order("created_at",{ascending:false}).limit(1)
+    ]);
+    for(const result of [tx,budgets,goals])if(result.error)throw result.error;
+    const rows=tx.data||[];
+    const transactions=rows.map(t=>({id:t.id,name:t.description,category:t.category,type:t.type,amount:Number(t.amount),date:new Date(t.occurred_at).toLocaleDateString("en-IN"),occurredAt:t.occurred_at,icon:t.type==="income"?"↙":"•"}));
+    const now=new Date();
+    const monthKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+    const thisMonth=transactions.filter(t=>String(t.occurredAt||"").slice(0,7)===monthKey);
+    const allIncome=transactions.filter(t=>t.type==="income").reduce((sum,t)=>sum+t.amount,0);
+    const allExpense=transactions.filter(t=>t.type==="expense").reduce((sum,t)=>sum+t.amount,0);
+    const income=thisMonth.filter(t=>t.type==="income").reduce((sum,t)=>sum+t.amount,0);
+    const expense=thisMonth.filter(t=>t.type==="expense").reduce((sum,t)=>sum+t.amount,0);
+    const goal=(goals.data||[])[0];
+    const next={
+      balance:allIncome-allExpense,income,expense,transactions,
+      budgets:(budgets.data||[]).map(b=>({
+        name:b.category,
+        spent:thisMonth.filter(t=>t.type==="expense"&&t.category===b.category).reduce((sum,t)=>sum+t.amount,0),
+        limit:Number(b.monthly_limit)
+      })),
+      goal:goal?{name:goal.name,saved:Number(goal.saved_amount),target:Number(goal.target_amount)}:{name:"Your first goal",saved:0,target:0}
+    };
+    window.FINOVA_APP.setData(next);
+    say("");
   }
   form.addEventListener("submit",async event=>{
     event.preventDefault();if(!client){say("Supabase is not initialized. Verify config.js.",true);return;}
@@ -115,18 +132,22 @@
       ).select("category,monthly_limit").single();
       if(error)throw error;
       const transactions=window.FINOVA_APP?.getData().transactions||[];
-      return {name:row.category,limit:Number(row.monthly_limit),spent:transactions.filter(t=>t.type==="expense"&&t.category===row.category).reduce((sum,t)=>sum+Number(t.amount||0),0)};
+      const monthKey=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0");
+      const spent=transactions.filter(t=>t.type==="expense"&&t.category===row.category&&String(t.occurredAt||"").slice(0,7)===monthKey).reduce((sum,t)=>sum+Number(t.amount||0),0);
+      return {name:row.category,limit:Number(row.monthly_limit),spent};
     },
     async insertTransaction(t){
-      const {data:{user}}=await client.auth.getUser();if(!user)throw new Error("Please sign in first.");
-      const {error}=await client.from("transactions").insert({user_id:user.id,description:t.name,category:t.category,type:t.type,amount:t.amount,occurred_at:new Date().toISOString()});
+      const {data,error:userError}=await client.auth.getUser();
+      if(userError)throw userError;
+      if(!data.user)throw new Error("Please sign in first.");
+      const {data:row,error}=await client.from("transactions").insert({
+        user_id:data.user.id,description:t.name,category:t.category,type:t.type,
+        amount:Number(t.amount),occurred_at:new Date().toISOString()
+      }).select("id,description,category,type,amount,occurred_at").single();
       if(error)throw error;
+      return row;
     }
   };
-  document.addEventListener("finova:transaction-created",async e=>{
-    try{await window.FINOVA_DB.insertTransaction(e.detail);say("");}
-    catch(error){console.error(error);say("Could not save transaction to the database: "+error.message,true);const toast=document.getElementById("toast");if(toast){toast.textContent="Database save failed: "+error.message;toast.classList.add("show");}}
-  });
   (async()=>{
     if(!client){showGate();return;}
     // Subscribe before reading the session so a fast PASSWORD_RECOVERY event is not missed.
