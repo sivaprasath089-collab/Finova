@@ -46,7 +46,9 @@ function renderTransactions(){
     amount.textContent=(item.type==="income"?"+ ":"− ")+money(item.amount);
     row.append(symbol,details,amount);list.append(row);
   });
-  document.getElementById("emptyTransactions").hidden=items.length!==0;
+  const emptyState=document.getElementById("emptyTransactions");
+  emptyState.hidden=items.length!==0;
+  if(items.length===0)emptyState.textContent=query||filter!=="all"?"No transactions match your search or filter.":"No transactions yet. Add your first transaction to get started.";
 }
 function renderBudgets(){
   const list=document.getElementById("budgetList");list.replaceChildren();
