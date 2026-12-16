@@ -36,7 +36,7 @@ function renderTransactions(){
   const list=document.getElementById("transactionList");
   list.replaceChildren();
   items.forEach(item=>{
-    const row=document.createElement("div");row.className="transaction-row";
+    const row=document.createElement("div");row.className="transaction-row";row.dataset.transactionId=String(item.id);
     const symbol=document.createElement("div");symbol.className="transaction-symbol";symbol.textContent=item.icon||"•";
     const details=document.createElement("div");details.className="transaction-details";
     const title=document.createElement("strong");title.textContent=item.name;
@@ -44,7 +44,7 @@ function renderTransactions(){
     const amount=document.createElement("strong");amount.className="transaction-amount "+(item.type==="income"?"amount-income":"amount-expense");
     amount.textContent=(item.type==="income"?"+ ":"− ")+money(item.amount);
     const actions=document.createElement("div");actions.className="transaction-actions";actions.setAttribute("role","group");actions.setAttribute("aria-label","Actions for "+item.name);
-    const edit=document.createElement("button");edit.type="button";edit.className="transaction-action";edit.textContent="Edit";edit.style.display="inline-flex";edit.style.visibility="visible";edit.style.opacity="1";edit.setAttribute("aria-label","Edit "+item.name);edit.addEventListener("click",()=>openEditTransaction(item.id));
+    const edit=document.createElement("button");edit.type="button";edit.className="transaction-action edit";edit.textContent="Edit";edit.style.display="inline-flex";edit.style.visibility="visible";edit.style.opacity="1";edit.setAttribute("aria-label","Edit "+item.name);edit.addEventListener("click",()=>openEditTransaction(item.id));
     const remove=document.createElement("button");remove.type="button";remove.className="transaction-action delete";remove.textContent="Delete";remove.style.display="inline-flex";remove.style.visibility="visible";remove.style.opacity="1";remove.setAttribute("aria-label","Delete "+item.name);remove.addEventListener("click",()=>deleteTransaction(item.id));
     actions.append(edit,remove);
     details.append(title,meta,actions);
