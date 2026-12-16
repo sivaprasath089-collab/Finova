@@ -60,9 +60,9 @@
     for(const result of [tx,budgets,goals])if(result.error)throw result.error;
     const rows=tx.data||[];
     const transactions=rows.map(t=>({id:t.id,name:t.description,category:t.category,type:t.type,amount:Number(t.amount),date:new Date(t.occurred_at).toLocaleDateString("en-IN"),occurredAt:t.occurred_at,icon:t.type==="income"?"↙":"•"}));
-    const now=new Date();
-    const monthKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
-    const thisMonth=transactions.filter(t=>String(t.occurredAt||"").slice(0,7)===monthKey);
+    const localMonthKey=value=>{const date=new Date(value);return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");};
+    const monthKey=localMonthKey(new Date());
+    const thisMonth=transactions.filter(t=>localMonthKey(t.occurredAt)===monthKey);
     const allIncome=transactions.filter(t=>t.type==="income").reduce((sum,t)=>sum+t.amount,0);
     const allExpense=transactions.filter(t=>t.type==="expense").reduce((sum,t)=>sum+t.amount,0);
     const income=thisMonth.filter(t=>t.type==="income").reduce((sum,t)=>sum+t.amount,0);
@@ -132,8 +132,9 @@
       ).select("category,monthly_limit").single();
       if(error)throw error;
       const transactions=window.FINOVA_APP?.getData().transactions||[];
-      const monthKey=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0");
-      const spent=transactions.filter(t=>t.type==="expense"&&t.category===row.category&&String(t.occurredAt||"").slice(0,7)===monthKey).reduce((sum,t)=>sum+Number(t.amount||0),0);
+      const now=new Date();
+      const monthKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+      const spent=transactions.filter(t=>{const date=new Date(t.occurredAt);return t.type==="expense"&&t.category===row.category&&date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")===monthKey;}).reduce((sum,t)=>sum+Number(t.amount||0),0);
       return {name:row.category,limit:Number(row.monthly_limit),spent};
     },
     async insertTransaction(t){
