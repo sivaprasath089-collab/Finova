@@ -3,9 +3,10 @@
   const config=window.FINOVA_CONFIG||{}, client=window.finovaSupabase;
   const gate=document.getElementById("authGate"), app=document.querySelector(".app-shell");
   const form=document.getElementById("authForm"), modeLabel=document.getElementById("authModeLabel");
-  const submit=document.getElementById("authSubmit"), toggle=document.getElementById("authToggle");
+  const submit=document.getElementById("authSubmit"), toggle=document.getElementById("authToggle"), forgot=document.getElementById("forgotPassword");
   const status=document.getElementById("authStatus"), password2=document.getElementById("authPasswordConfirm"), confirmField=document.getElementById("confirmField");
   let mode="signin";
+  let recoveryMode=false;
   let registrationInProgress=false;
   const say=(message,error=false)=>{status.textContent=message;status.dataset.error=error?"true":"false";};
   const notify=(message,error=false)=>{
@@ -17,8 +18,21 @@
     clearTimeout(notify.timer);
     notify.timer=setTimeout(()=>toast.classList.remove("show"),4500);
   };
-  const setMode=next=>{mode=next;modeLabel.textContent=mode==="signin"?"Welcome back":"Create your FINOVA account";submit.textContent=mode==="signin"?"Sign in":"Create account";toggle.textContent=mode==="signin"?"New to FINOVA? Create an account":"Already registered? Sign in";confirmField.hidden=mode==="signin";password2.required=mode==="signup";say("");};
+  const setMode=next=>{mode=next;recoveryMode=false;modeLabel.textContent=mode==="signin"?"Welcome back":mode==="signup"?"Create your FINOVA account":"Reset your password";submit.textContent=mode==="signin"?"Sign in":mode==="signup"?"Create account":"Update password";toggle.hidden=mode==="reset";forgot.hidden=mode!=="signin";confirmField.hidden=mode!=="signup"&&mode!=="reset";password2.required=mode==="signup"||mode==="reset";document.getElementById("authPassword").autocomplete=mode==="reset"?"new-password":"current-password";say("");};
   toggle.addEventListener("click",()=>setMode(mode==="signin"?"signup":"signin"));
+  forgot.addEventListener("click",async()=>{
+    const email=document.getElementById("authEmail").value.trim();
+    if(!email){say("Enter your account email address first.",true);document.getElementById("authEmail").focus();return;}
+    forgot.disabled=true;
+    try{
+      const redirectTo=window.location.origin+window.location.pathname;
+      const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});
+      if(error)throw error;
+      say("Password reset link sent. Check your email inbox and spam folder.");
+      notify("Password reset email sent.");
+    }catch(error){say(error.message||"Could not send the reset email.",true);}
+    finally{forgot.disabled=false;}
+  });
   if(!client){
     say("Connect Supabase first: check config.js and the project URL / publishable key.",true);
   }
@@ -55,7 +69,11 @@
     const password=document.getElementById("authPassword").value;
     submit.disabled=true;
     try{
-      if(mode==="signup"){
+      if(mode==="reset"){
+        if(password!==password2.value)throw new Error("Passwords do not match.");
+        const {error}=await client.auth.updateUser({password});if(error)throw error;
+        recoveryMode=false;setMode("signin");form.reset();say("Password updated successfully. Please sign in with your new password.");notify("Password updated successfully.");
+      }else if(mode==="signup"){
         if(password!==password2.value)throw new Error("Passwords do not match.");
         registrationInProgress=true;
         const {data,error}=await client.auth.signUp({email,password});
@@ -117,6 +135,7 @@
       // Ignore auth events caused by signup/signout while we deliberately return
       // the user to the login form and display the registration result.
       if(registrationInProgress)return;
+      if(event==="PASSWORD_RECOVERY"){recoveryMode=true;setMode("reset");showGate();say("Choose a new password for your FINOVA account.");return;}
       if(session?.user){if(event!=="SIGNED_OUT")showApp(session.user);}
       else showGate();
     });
