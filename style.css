@@ -175,3 +175,27 @@ body.light-theme .more-menu,body.light-theme .more-info-dialog{background:#fff;c
 body.light-theme .more-menu button{color:#24251f}
 body.light-theme .more-menu button:hover{background:#f1ecdf}
 body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;color:#24251f}
+
+
+/* Mobile drawer stacking fix: keep the sidebar above its dimming backdrop.
+   Earlier legacy rules assigned the open sidebar a lower z-index, which
+   allowed the backdrop to cover the navigation links on touch screens. */
+@media (max-width:650px){
+  body.menu-open .sidebar{
+    z-index:70!important;
+    pointer-events:auto!important;
+  }
+  body.menu-open .sidebar-backdrop{
+    z-index:65!important;
+  }
+  body.menu-open .menu-toggle{
+    z-index:90!important;
+  }
+  .sidebar.open .nav-link{
+    pointer-events:auto;
+    touch-action:manipulation;
+  }
+  .menu-toggle{
+    touch-action:manipulation;
+  }
+}
