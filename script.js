@@ -378,7 +378,15 @@ render();
         }else if(action==="exit"){
           const exitButton=document.getElementById("appExitButton");
           if(exitButton)exitButton.click();
-          else openInfo("Exit FINOVA","You can close this browser tab using its close button.");
+          else{
+            const exitDialog=document.getElementById("exitDialog");
+            if(exitDialog){
+              const note=document.getElementById("exitNote");
+              if(note)note.textContent="";
+              if(typeof exitDialog.showModal==="function")exitDialog.showModal();
+              else exitDialog.setAttribute("open","");
+            }else openInfo("Exit FINOVA","You can close this browser tab using its close button.");
+          }
         }
       }catch(error){
         console.error("FINOVA menu action failed:",error);
