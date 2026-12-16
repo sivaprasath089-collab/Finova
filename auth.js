@@ -130,7 +130,9 @@
   (async()=>{
     if(!client){showGate();return;}
     const {data:{session}}=await client.auth.getSession();
-    if(session?.user)await showApp(session.user);else showGate();
+    const recoveryLink=new URLSearchParams(window.location.hash.replace(/^#/,"")).get("type")==="recovery";
+    if(recoveryLink&&session?.user){setMode("reset");showGate();say("Choose a new password for your FINOVA account.");}
+    else if(session?.user)await showApp(session.user);else showGate();
     client.auth.onAuthStateChange((event,session)=>{
       // Ignore auth events caused by signup/signout while we deliberately return
       // the user to the login form and display the registration result.
