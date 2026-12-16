@@ -226,3 +226,9 @@ body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;co
  .transaction-actions{margin-left:auto}
  .transaction-action{padding:7px 9px}
 }
+
+/* Ensure transaction controls remain visible in every transaction list layout */
+#transactionList .transaction-row{min-width:0;}
+#transactionList .transaction-actions{display:flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:2;flex:0 0 auto;gap:8px;margin-left:auto;}
+#transactionList .transaction-action{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center;justify-content:center;min-height:30px;padding:7px 11px;font-size:10px;font-weight:700;}
+@media(max-width:520px){#transactionList .transaction-actions{width:100%;justify-content:flex-end;margin:4px 0 0 42px;}#transactionList .transaction-action{min-height:34px;padding:8px 13px;}}
