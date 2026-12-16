@@ -240,3 +240,19 @@ body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;co
 #transactionList .transaction-actions{display:flex!important;visibility:visible!important;opacity:1!important;position:static!important;width:auto!important;justify-content:flex-start!important;gap:8px;margin:5px 0 0!important;}
 #transactionList .transaction-action{display:inline-flex!important;visibility:visible!important;opacity:1!important;min-width:58px;min-height:32px;padding:7px 12px;border:1px solid #9a8050;background:#29271f;color:#f0d69d;font-size:11px;font-weight:800;}
 #transactionList .transaction-action.delete{border-color:#92534d;background:#30211f;color:#f0aaa3;}
+
+/* FINOVA category management */
+.category-manager{margin-top:18px;padding:22px}
+.category-manager>p{max-width:760px;line-height:1.6}
+.category-create-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr) auto;align-items:end;gap:10px;margin:18px 0 24px}
+.category-create-form .field-label{grid-row:1}
+.category-create-form input,.category-create-form select{min-width:0}
+.category-create-form button{min-height:42px;white-space:nowrap}
+.category-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.category-columns h3{font:700 13px var(--display);margin:0 0 10px}
+.category-list{display:grid;gap:8px}
+.category-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#171a16;font-size:11px}
+.category-row-actions{display:flex;gap:6px}
+.category-row-actions button{border:1px solid #6c5a37;border-radius:6px;background:#29271f;color:var(--gold-light);padding:6px 8px;font-size:9px}
+.category-row-actions .category-delete{color:#e5a09a;border-color:#80514b}
+@media(max-width:650px){.category-create-form,.category-columns{grid-template-columns:minmax(0,1fr)}.category-create-form .field-label{grid-row:auto}.category-manager{padding:15px}}
