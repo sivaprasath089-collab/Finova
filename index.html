@@ -177,10 +177,18 @@
 
   <dialog class="more-info-dialog" id="moreInfoDialog" aria-labelledby="moreInfoTitle"><div class="more-info-content"><div class="dialog-heading"><div><div class="eyebrow">FINOVA WORKSPACE</div><h2 id="moreInfoTitle">Information</h2></div><button type="button" class="dialog-close" id="closeMoreInfo" aria-label="Close">×</button></div><div id="moreInfoBody" class="more-info-body"></div><div class="dialog-actions"><button type="button" class="primary-button" id="doneMoreInfo">Done</button></div></div></dialog>
 
+  <dialog class="transaction-dialog" id="renameCategoryDialog" aria-labelledby="renameCategoryTitle">
+    <form id="renameCategoryForm">
+      <div class="dialog-heading"><div><div class="eyebrow">PERSONALISE YOUR TRACKING</div><h2 id="renameCategoryTitle">Rename category</h2></div><button type="button" class="dialog-close" id="closeRenameCategory" aria-label="Close">×</button></div>
+      <label class="field-label" for="renameCategoryName">New category name</label>
+      <input class="form-field" id="renameCategoryName" name="name" maxlength="40" required>
+      <div class="dialog-actions"><button type="button" class="cancel-button" id="cancelRenameCategory" onclick="document.getElementById('renameCategoryDialog').close()">Cancel</button><button class="primary-button" type="submit">Save changes</button></div>
+    </form>
+  </dialog>
   <dialog class="exit-dialog" id="exitDialog" aria-labelledby="exitTitle"><div class="exit-dialog-content"><span class="eyebrow">FINOVA SESSION</span><h2 id="exitTitle">Do you want to exit?</h2><p>Your saved account data will remain safe. You can choose to stay in FINOVA or exit this app window.</p><div class="exit-dialog-actions"><button type="button" class="cancel-button" id="skipExit">Skip</button><button type="button" class="exit-confirm-button" id="confirmExit">Exit</button></div><p class="exit-dialog-note" id="exitNote" role="status" aria-live="polite"></p></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="finova-brain.js"></script>
-  <script src="script.js?v=finova-categories-1"></script>
+  <script src="script.js?v=finova-category-rename-dialog-1"></script>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>if(window.supabase && window.FINOVA_CONFIG && window.FINOVA_CONFIG.supabaseUrl && !window.FINOVA_CONFIG.supabaseUrl.includes("YOUR_PROJECT_REF")) window.finovaSupabase=window.supabase.createClient(window.FINOVA_CONFIG.supabaseUrl,window.FINOVA_CONFIG.supabaseAnonKey);</script>
