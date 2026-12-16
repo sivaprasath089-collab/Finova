@@ -129,18 +129,17 @@
   });
   (async()=>{
     if(!client){showGate();return;}
-    const {data:{session}}=await client.auth.getSession();
-    const recoveryLink=new URLSearchParams(window.location.hash.replace(/^#/,"")).get("type")==="recovery";
-    if(recoveryLink&&session?.user){setMode("reset");showGate();say("Choose a new password for your FINOVA account.");}
-    else if(session?.user)await showApp(session.user);else showGate();
+    // Subscribe before reading the session so a fast PASSWORD_RECOVERY event is not missed.
     client.auth.onAuthStateChange((event,session)=>{
-      // Ignore auth events caused by signup/signout while we deliberately return
-      // the user to the login form and display the registration result.
       if(registrationInProgress)return;
       if(event==="PASSWORD_RECOVERY"){recoveryMode=true;setMode("reset");showGate();say("Choose a new password for your FINOVA account.");return;}
       if(session?.user){if(event!=="SIGNED_OUT")showApp(session.user);}
       else showGate();
     });
+    const {data:{session}}=await client.auth.getSession();
+    const recoveryLink=new URLSearchParams(window.location.hash.replace(/^#/,"")).get("type")==="recovery";
+    if((recoveryMode||recoveryLink)&&session?.user){recoveryMode=true;setMode("reset");showGate();say("Choose a new password for your FINOVA account.");}
+    else if(session?.user)await showApp(session.user);else showGate();
   })();
   setMode("signin");
 })();
