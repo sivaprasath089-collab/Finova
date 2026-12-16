@@ -112,6 +112,31 @@ function renderCategoryControls(){
   if(expenses.some(item=>item.name===budgetSelect.dataset.selected))budgetSelect.value=budgetSelect.dataset.selected;
   renderCategoryManagement();
 }
+let renamingCategoryId=null;
+function openRenameCategoryDialog(id,currentName){
+  const dialog=document.getElementById("renameCategoryDialog");
+  const form=document.getElementById("renameCategoryForm");
+  renamingCategoryId=id;
+  form.elements.name.value=currentName;
+  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+  form.elements.name.focus();form.elements.name.select();
+}
+document.getElementById("closeRenameCategory").addEventListener("click",()=>{
+  document.getElementById("renameCategoryDialog").close();renamingCategoryId=null;
+});
+document.getElementById("renameCategoryForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!renamingCategoryId)return;
+  const form=event.currentTarget,button=form.querySelector('button[type="submit"]');
+  button.disabled=true;
+  try{
+    await window.FINOVA_DB.renameCategory(renamingCategoryId,form.elements.name.value);
+    await window.FINOVA_DB.refreshAccountData();
+    document.getElementById("renameCategoryDialog").close();renamingCategoryId=null;
+    showToast("Category renamed. Existing records were updated.");
+  }catch(error){showToast("Could not rename category: "+(error.message||"Please try again."));}
+  finally{button.disabled=false;}
+});
 function renderCategoryManagement(){
   const categories=data.categories||[];
   [["expense","expenseCategoryList"],["income","incomeCategoryList"]].forEach(([type,id])=>{
@@ -121,10 +146,8 @@ function renderCategoryManagement(){
       const label=document.createElement("span");label.textContent=item.name+(item.is_default?" · Default":"");
       const actions=document.createElement("div");actions.className="category-row-actions";
       if(!item.is_default){
-        const rename=document.createElement("button");rename.type="button";rename.textContent="Rename";rename.addEventListener("click",async()=>{
-          const name=window.prompt("Enter the new name for "+item.name+":",item.name);if(name===null)return;
-          try{await window.FINOVA_DB.renameCategory(item.id,name);await window.FINOVA_DB.refreshAccountData();showToast("Category renamed. Existing records were updated.");}
-          catch(error){showToast("Could not rename category: "+(error.message||"Please try again."));}
+        const rename=document.createElement("button");rename.type="button";rename.textContent="Rename";rename.addEventListener("click",()=>{
+          openRenameCategoryDialog(item.id,item.name);
         });
         const remove=document.createElement("button");remove.type="button";remove.className="category-delete";remove.textContent="Delete";remove.addEventListener("click",async()=>{
           if(!window.confirm("Delete the custom category "+item.name+"? This is allowed only when no transaction or budget uses it."))return;
