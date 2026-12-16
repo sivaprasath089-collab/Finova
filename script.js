@@ -2,14 +2,17 @@
 const EMPTY_DATA = {balance:0,income:0,expense:0,transactions:[],budgets:[],goal:{name:"Your first goal",saved:0,target:0}};
 let data = structuredClone(EMPTY_DATA);
 const money = value => "₹" + Number(value||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+function localMonthKey(value){
+  const date=value instanceof Date?value:new Date(value);
+  return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+}
 function recalculateTotals(){
-  const now=new Date();
-  const monthKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+  const monthKey=localMonthKey(new Date());
   const totals=data.transactions.reduce((result,item)=>{
     const amount=Number(item.amount)||0;
     if(item.type==="income")result.allIncome+=amount;
     else if(item.type==="expense")result.allExpense+=amount;
-    if(String(item.occurredAt||"").slice(0,7)===monthKey){
+    if(localMonthKey(item.occurredAt)===monthKey){
       if(item.type==="income")result.monthIncome+=amount;
       else if(item.type==="expense")result.monthExpense+=amount;
     }
@@ -114,9 +117,9 @@ document.getElementById("transactionForm").addEventListener("submit",async event
     const occurredAt=saved.occurred_at||new Date().toISOString();
     data.transactions.unshift({id:saved.id,name:saved.description||name,category:saved.category||category,type:saved.type||type,amount:Number(saved.amount||amount),date:new Date(occurredAt).toLocaleDateString("en-IN"),occurredAt,icon:type==="income"?"↙":"•"});
     recalculateTotals();
-    const month=new Date().toISOString().slice(0,7);
+    const month=localMonthKey(new Date());
     const budget=data.budgets.find(item=>item.name.toLowerCase()===category.toLowerCase());
-    if(budget&&type==="expense")budget.spent=data.transactions.filter(item=>item.type==="expense"&&item.category===category&&String(item.occurredAt||"").slice(0,7)===month).reduce((sum,item)=>sum+Number(item.amount||0),0);
+    if(budget&&type==="expense")budget.spent=data.transactions.filter(item=>item.type==="expense"&&item.category===category&&localMonthKey(item.occurredAt)===month).reduce((sum,item)=>sum+Number(item.amount||0),0);
     render();
     form.reset();
     closeDialog();
