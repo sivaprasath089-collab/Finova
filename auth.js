@@ -147,6 +147,34 @@
       }).select("id,description,category,type,amount,occurred_at").single();
       if(error)throw error;
       return row;
+    },
+    async updateTransaction(id,t){
+      const {data,error:userError}=await client.auth.getUser();
+      if(userError)throw userError;
+      if(!data.user)throw new Error("Please sign in first.");
+      const {data:row,error}=await client.from("transactions").update({
+        description:t.name,category:t.category,type:t.type,amount:Number(t.amount)
+      }).eq("id",id).eq("user_id",data.user.id)
+        .select("id,description,category,type,amount,occurred_at").single();
+      if(error)throw error;
+      if(!row)throw new Error("Transaction not found or you do not have permission to edit it.");
+      return row;
+    },
+    async deleteTransaction(id){
+      const {data,error:userError}=await client.auth.getUser();
+      if(userError)throw userError;
+      if(!data.user)throw new Error("Please sign in first.");
+      const {data:deleted,error}=await client.from("transactions").delete()
+        .eq("id",id).eq("user_id",data.user.id).select("id").single();
+      if(error)throw error;
+      if(!deleted)throw new Error("Transaction not found or you do not have permission to delete it.");
+      return deleted;
+    },
+    async refreshAccountData(){
+      const {data,error}=await client.auth.getUser();
+      if(error)throw error;
+      if(!data.user)throw new Error("Please sign in again.");
+      await loadUserData(data.user.id);
     }
   };
   (async()=>{
