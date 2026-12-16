@@ -85,8 +85,10 @@ function renderGoal(){
   const pct=goal.target>0?Math.min(100,goal.saved/goal.target*100):0;
   const name=document.getElementById("goalName");
   const target=document.getElementById("goalTarget");
+  const count=document.getElementById("goalCount");
   if(name)name.textContent=goal.name||"Your first goal";
   if(target)target.textContent="Target "+money(goal.target);
+  if(count)count.textContent=goal.target>0?"1 active goal":"No active goals";
   document.getElementById("goalPercent").textContent=Math.round(pct)+"%";
   document.getElementById("goalProgress").style.width=pct+"%";
   document.getElementById("goalSaved").textContent=money(goal.saved)+" saved";
