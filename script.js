@@ -1,30 +1,18 @@
-const INITIAL_DATA = {
-  balance: 85450,
-  income: 120000,
-  expense: 34550,
-  transactions: [
-    {id:"t1",name:"Monthly salary",category:"Salary",type:"income",amount:40000,date:"Today",icon:"↙"},
-    {id:"t2",name:"Food & dining",category:"Food & dining",type:"expense",amount:450,date:"Today",icon:"⌂"},
-    {id:"t3",name:"Shopping",category:"Shopping",type:"expense",amount:1500,date:"Yesterday",icon:"◇"},
-    {id:"t4",name:"Transport",category:"Transport",type:"expense",amount:250,date:"Yesterday",icon:"↗"},
-    {id:"t5",name:"Freelance project",category:"Other",type:"income",amount:8500,date:"12 Dec",icon:"✧"}
-  ],
-  budgets:[
-    {name:"Food & dining",spent:8000,limit:12000},
-    {name:"Transport",spent:3000,limit:5000},
-    {name:"Shopping",spent:4500,limit:10000},
-    {name:"Entertainment",spent:2000,limit:5000}
-  ],
-  goal:{name:"New laptop",saved:35000,target:60000}
-};
-const STORAGE_KEY = "finova-v4-demo";
-let data = loadData();
-const money = value => "₹" + Number(value).toLocaleString("en-IN",{maximumFractionDigits:2});
-function loadData(){
-  try { const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)); if(saved && Array.isArray(saved.transactions)) return saved; } catch(error) { console.warn("FINOVA demo data could not be loaded.",error); }
-  return structuredClone(INITIAL_DATA);
+/* FINOVA starts with an empty account state. Financial records come from Supabase only. */
+const EMPTY_DATA = {balance:0,income:0,expense:0,transactions:[],budgets:[],goal:{name:"Your first goal",saved:0,target:0}};
+let data = structuredClone(EMPTY_DATA);
+const money = value => "₹" + Number(value||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+function recalculateTotals(){
+  const totals=data.transactions.reduce((result,item)=>{
+    const amount=Number(item.amount)||0;
+    if(item.type==="income")result.income+=amount;
+    else if(item.type==="expense")result.expense+=amount;
+    return result;
+  },{income:0,expense:0});
+  data.balance=totals.income-totals.expense;
+  data.income=totals.income;
+  data.expense=totals.expense;
 }
-function saveData(){ try { localStorage.setItem(STORAGE_KEY,JSON.stringify(data)); } catch(error) { console.warn("FINOVA demo data could not be saved.",error); } }
 function renderMetrics(){
   document.getElementById("balance").textContent=money(data.balance);
   document.getElementById("income").textContent=money(data.income);
@@ -38,7 +26,7 @@ function renderTransactions(){
   const items=data.transactions.filter(item=>(filter==="all"||item.type===filter)&&[item.name,item.category].join(" ").toLowerCase().includes(query));
   const list=document.getElementById("transactionList");
   list.replaceChildren();
-  items.slice(0,8).forEach(item=>{
+  items.forEach(item=>{
     const row=document.createElement("div");row.className="transaction-row";
     const symbol=document.createElement("div");symbol.className="transaction-symbol";symbol.textContent=item.icon||"•";
     const details=document.createElement("div");details.className="transaction-details";
@@ -82,10 +70,11 @@ function renderBudgets(){
   }
 }
 function renderGoal(){
-  const pct=data.goal.target>0?Math.min(100,data.goal.saved/data.goal.target*100):0;
+  const goal=data.goal||{name:"Your first goal",saved:0,target:0};
+  const pct=goal.target>0?Math.min(100,goal.saved/goal.target*100):0;
   document.getElementById("goalPercent").textContent=Math.round(pct)+"%";
   document.getElementById("goalProgress").style.width=pct+"%";
-  document.getElementById("goalSaved").textContent=money(data.goal.saved)+" saved";
+  document.getElementById("goalSaved").textContent=money(goal.saved)+" saved";
 }
 function render(){renderMetrics();renderTransactions();renderBudgets();renderGoal();}
 function showToast(message){
@@ -99,14 +88,34 @@ document.getElementById("openTransaction").addEventListener("click",openDialog);
 document.getElementById("closeDialog").addEventListener("click",closeDialog);
 document.getElementById("cancelDialog").addEventListener("click",closeDialog);
 dialog.addEventListener("click",event=>{if(event.target===dialog)closeDialog();});
-document.getElementById("transactionForm").addEventListener("submit",event=>{
+document.getElementById("transactionForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  const form=event.currentTarget;const name=form.elements.name.value.trim();const amount=Number(form.elements.amount.value);
-  if(!name||!Number.isFinite(amount)||amount<=0){showToast("Enter a description and a valid amount.");return;}
-  const type=form.elements.type.value;const category=form.elements.category.value;
-  data.transactions.unshift({id:"t"+Date.now(),name,category,type,amount,date:"Just now",icon:type==="income"?"↙":"•"});
-  if(type==="income"){data.income+=amount;data.balance+=amount;}else{data.expense+=amount;data.balance-=amount;const budget=data.budgets.find(item=>item.name.toLowerCase()===category.toLowerCase());if(budget)budget.spent+=amount;}
-  saveData();render();form.reset();closeDialog();showToast("Transaction added.");document.dispatchEvent(new CustomEvent("finova:transaction-created",{detail:{name,category,type,amount}}));
+  const form=event.currentTarget;
+  const name=form.elements.name.value.trim();
+  const amount=Number(form.elements.amount.value);
+  const type=form.elements.type.value;
+  const category=form.elements.category.value;
+  if(!name||name.length>100||!Number.isFinite(amount)||amount<=0){showToast("Enter a description and a valid amount.");return;}
+  const saveButton=form.querySelector('button[type="submit"]');
+  saveButton.disabled=true;
+  try{
+    if(!window.FINOVA_DB?.insertTransaction)throw new Error("Your secure database connection is not ready. Please sign in again.");
+    const saved=await window.FINOVA_DB.insertTransaction({name,category,type,amount});
+    const occurredAt=saved.occurred_at||new Date().toISOString();
+    data.transactions.unshift({id:saved.id,name:saved.description||name,category:saved.category||category,type:saved.type||type,amount:Number(saved.amount||amount),date:new Date(occurredAt).toLocaleDateString("en-IN"),occurredAt,icon:type==="income"?"↙":"•"});
+    recalculateTotals();
+    const month=new Date().toISOString().slice(0,7);
+    const budget=data.budgets.find(item=>item.name.toLowerCase()===category.toLowerCase());
+    if(budget&&type==="expense")budget.spent=data.transactions.filter(item=>item.type==="expense"&&item.category===category&&String(item.occurredAt||"").slice(0,7)===month).reduce((sum,item)=>sum+Number(item.amount||0),0);
+    render();
+    form.reset();
+    closeDialog();
+    showToast("Transaction saved securely.");
+    document.dispatchEvent(new CustomEvent("finova:data-changed"));
+  }catch(error){
+    console.error("FINOVA transaction save:",error);
+    showToast("Transaction was not saved: "+(error.message||"Please try again."));
+  }finally{saveButton.disabled=false;}
 });
 const budgetDialog=document.getElementById("budgetDialog");
 function openBudgetDialog(){
@@ -132,23 +141,23 @@ document.getElementById("budgetForm").addEventListener("submit",async event=>{
   try{
     const existing=data.budgets.find(item=>item.name.toLowerCase()===category.toLowerCase());
     let saved;
-    if(window.FINOVA_DB?.saveBudget)saved=await window.FINOVA_DB.saveBudget({category,limit});
-    else saved={name:category,limit,spent:existing?.spent||0};
+    if(!window.FINOVA_DB?.saveBudget)throw new Error("Your secure database connection is not ready. Please sign in again.");
+    saved=await window.FINOVA_DB.saveBudget({category,limit});
     const index=data.budgets.findIndex(item=>item.name.toLowerCase()===category.toLowerCase());
     const next={name:category,limit:Number(saved.limit??limit),spent:Number(saved.spent??existing?.spent??0)};
     if(index>=0)data.budgets[index]=next;else data.budgets.push(next);
-    saveData();renderBudgets();closeBudgetDialog();showToast("Monthly budget saved for "+category+".");
+    renderBudgets();closeBudgetDialog();showToast("Monthly budget saved for "+category+".");
   }catch(error){console.error("FINOVA budget save:",error);showToast("Could not save budget: "+(error.message||"Please try again."));}
   finally{saveButton.disabled=false;}
 });
 document.getElementById("transactionSearch").addEventListener("input",renderTransactions);
 document.getElementById("transactionFilter").addEventListener("change",renderTransactions);
-document.getElementById("viewAllTransactions").addEventListener("click",()=>{document.getElementById("transactionFilter").value="all";document.getElementById("transactionSearch").value="";renderTransactions();showToast("Showing all demo transactions.");});
+document.getElementById("viewAllTransactions").addEventListener("click",()=>{document.getElementById("transactionFilter").value="all";document.getElementById("transactionSearch").value="";renderTransactions();showToast("Showing all transactions.");});
 document.getElementById("askAI").addEventListener("click",()=>{
   const totalBudget=data.budgets.reduce((sum,item)=>sum+item.limit,0);
   const totalSpent=data.budgets.reduce((sum,item)=>sum+item.spent,0);
   const remaining=totalBudget-totalSpent;
-  const message=remaining>=0?("Across the listed demo budgets, "+money(remaining)+" remains from "+money(totalBudget)+" in category limits. Review each category before making new spending decisions."):("The listed demo budgets are over their combined limits by "+money(Math.abs(remaining))+". Consider reviewing the categories that are above plan.");
+  const message=remaining>=0?("Across your listed category budgets, "+money(remaining)+" remains from "+money(totalBudget)+" in limits. Review each category before making new spending decisions."):("Your listed category budgets are over their combined limits by "+money(Math.abs(remaining))+". Consider reviewing the categories that are above plan.");
   document.getElementById("insightResult").textContent=message;showToast("Sample insight refreshed.");
 });
 const menuToggle=document.getElementById("menuToggle");
@@ -187,7 +196,7 @@ document.querySelectorAll(".nav-link").forEach(link=>{
     requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
   });
 });
-window.FINOVA_APP={setData(next){data=next;render();},getData(){return data;}};
+window.FINOVA_APP={setData(next){data={...EMPTY_DATA,...next};recalculateTotals();render();},getData(){return data;}};
 render();
 
 /* FINOVA Assistant: transparent prototype data; replace with verified live feeds + secure AI backend later. */
