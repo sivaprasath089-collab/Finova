@@ -261,12 +261,12 @@ render();
   function spendingReply(){
     const income=Number(data.income)||0,expense=Number(data.expense)||0,budget=data.budgets.reduce((s,b)=>s+b.limit,0),spent=data.budgets.reduce((s,b)=>s+b.spent,0);
     const remain=income-expense;
-    return "<strong>Your demo spending snapshot</strong><div class='chat-result-card'><div class='compare-line'><span>Demo income</span><b>"+moneySafe(income)+"</b></div><div class='compare-line'><span>Demo expenses</span><b>"+moneySafe(expense)+"</b></div><div class='compare-line'><span>Income minus expenses</span><b>"+moneySafe(remain)+"</b></div><div class='compare-line'><span>Listed budget remaining</span><b>"+moneySafe(budget-spent)+"</b></div></div><p>Try a weekly spending limit, separate needs from wants, and review subscriptions. These figures come only from this browser's sample dashboard data.</p>";
+    return "<strong>Your recorded spending snapshot</strong><div class='chat-result-card'><div class='compare-line'><span>Income this month</span><b>"+moneySafe(income)+"</b></div><div class='compare-line'><span>Expenses this month</span><b>"+moneySafe(expense)+"</b></div><div class='compare-line'><span>Income minus expenses</span><b>"+moneySafe(remain)+"</b></div><div class='compare-line'><span>Listed budget remaining</span><b>"+moneySafe(budget-spent)+"</b></div></div><p>Try a weekly spending limit, separate needs from wants, and review subscriptions. These figures come from your signed-in account data.</p>";
   }
   function helpReply(text){
     const q=text.toLowerCase();
-    if(/predict|forecast|month.?end|projection/.test(q))return "<strong>Expense prediction</strong><p>Your dashboard has a simple month-end run-rate estimate. Open AI money lab and choose “Predict month-end spend”. It uses recorded demo expenses and calendar days, not a trained forecasting model.</p>";
-    if(/saving assistant|save more|savings tip|save money|savings goal/.test(q))return "<strong>Smart savings assistant</strong><p>I'll review your biggest demo spending category and your savings-goal gap. Open AI money lab and choose “Find savings opportunities” for the breakdown.</p>";
+    if(/predict|forecast|month.?end|projection/.test(q))return "<strong>Expense prediction</strong><p>Your dashboard has a simple month-end run-rate estimate. Open AI money lab and choose “Predict month-end spend”. It uses recorded expenses and calendar days, not a trained forecasting model.</p>";
+    if(/saving assistant|save more|savings tip|save money|savings goal/.test(q))return "<strong>Smart savings assistant</strong><p>I'll review your biggest largest spending category and your savings-goal gap. Open AI money lab and choose “Find savings opportunities” for the breakdown.</p>";
     if(/track expenses|expense tracking|expense breakdown|where.*money|spending categor/.test(q))return "<strong>Smart expense tracking</strong><p>FINOVA groups recorded transactions by category and highlights the largest spend area. Open AI money lab and choose “Analyse my expenses”.</p>";
     if(/budget plan|plan my budget|create.*budget|allocate.*income/.test(q))return "<strong>AI budget planner</strong><p>Open AI money lab, enter your monthly take-home income, fixed costs and savings target, then choose “Create my budget plan”. FINOVA will calculate a suggested flexible-spending split.</p>";
     if(/credit|card|annual fee|apr|interest|reward/.test(q))return cardsReply();
@@ -289,14 +289,14 @@ render();
 })();
 
 
-/* AI money lab: explainable calculations over local demo transactions, not a trained AI model. */
+/* AI money lab: explainable calculations over your account transactions, not a trained AI model. */
 (function initFinovaMoneyLab(){
  const $=id=>document.getElementById(id), fmt=n=>"₹"+Math.round(Number(n)||0).toLocaleString("en-IN");
  const expenses=()=>data.transactions.filter(t=>t.type==="expense");
  const byCategory=()=>expenses().reduce((acc,t)=>{const key=t.category||"Other";acc[key]=(acc[key]||0)+Number(t.amount||0);return acc;},{});
  function track(){
   const groups=byCategory(),entries=Object.entries(groups).sort((a,b)=>b[1]-a[1]),total=entries.reduce((s,x)=>s+x[1],0),top=entries[0];
-  $("aiExpenseBreakdown").innerHTML=entries.length?'<div class="ai-result-row"><span>Total recorded demo expenses</span><strong>'+fmt(total)+'</strong></div>'+entries.slice(0,4).map(([k,v])=>'<div class="ai-result-row"><span>'+k+'</span><strong>'+fmt(v)+' · '+(total?Math.round(v/total*100):0)+'%</strong></div>').join("")+(top?'<p class="ai-positive">Largest category: '+top[0]+'. Review this category first for possible savings.</p>':""):'No expense transactions recorded yet. Add a transaction to begin tracking.';
+  $("aiExpenseBreakdown").innerHTML=entries.length?'<div class="ai-result-row"><span>Total recorded expenses</span><strong>'+fmt(total)+'</strong></div>'+entries.slice(0,4).map(([k,v])=>'<div class="ai-result-row"><span>'+k+'</span><strong>'+fmt(v)+' · '+(total?Math.round(v/total*100):0)+'%</strong></div>').join("")+(top?'<p class="ai-positive">Largest category: '+top[0]+'. Review this category first for possible savings.</p>':""):'No expense transactions recorded yet. Add a transaction to begin tracking.';
  }
  function plan(){
   const income=Math.max(0,Number($("planIncome").value)||0),fixed=Math.max(0,Number($("planFixed").value)||0),save=Math.max(0,Number($("planSavings").value)||0),left=income-fixed-save;
@@ -306,11 +306,11 @@ render();
  }
  function forecast(){
   const now=new Date(),day=now.getDate(),days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),spent=Number(data.expense)||expenses().reduce((s,t)=>s+Number(t.amount||0),0),estimate=day?spent/day*days:spent;
-  $("aiForecastResult").innerHTML='<div class="ai-result-row"><span>Demo expenses so far</span><strong>'+fmt(spent)+'</strong></div><div class="ai-result-row"><span>Elapsed calendar days</span><strong>'+day+' / '+days+'</strong></div><div class="ai-result-row"><span>Simple month-end estimate</span><strong>'+fmt(estimate)+'</strong></div><p>This is a straight-line run-rate estimate, not a machine-learning forecast. Irregular bills and future events can change the result.</p>';
+  $("aiForecastResult").innerHTML='<div class="ai-result-row"><span>Expenses this month so far</span><strong>'+fmt(spent)+'</strong></div><div class="ai-result-row"><span>Elapsed calendar days</span><strong>'+day+' / '+days+'</strong></div><div class="ai-result-row"><span>Simple month-end estimate</span><strong>'+fmt(estimate)+'</strong></div><p>This is a straight-line run-rate estimate, not a machine-learning forecast. Irregular bills and future events can change the result.</p>';
  }
  function saveTips(){
   const groups=byCategory(),entries=Object.entries(groups).sort((a,b)=>b[1]-a[1]),top=entries[0],goal=data.goal||{name:"your savings goal",saved:0,target:0},gap=Math.max(0,Number(goal.target)-Number(goal.saved));
-  const tip=top?"Review "+top[0]+" spending ("+fmt(top[1])+" recorded in this demo). Try setting a weekly cap 10% lower next month.":"Start by recording a few expenses so FINOVA can identify a category to optimise.";
+  const tip=top?"Review "+top[0]+" spending ("+fmt(top[1])+" recorded in your account). Try setting a weekly cap 10% lower next month.":"Start by recording a few expenses so FINOVA can identify a category to optimise.";
   $("aiSavingsResult").innerHTML='<strong>'+tip+'</strong><div class="ai-result-row"><span>Current goal</span><b>'+String(goal.name)+'</b></div><div class="ai-result-row"><span>Remaining to goal</span><strong>'+fmt(gap)+'</strong></div><p>Automate a realistic transfer after income arrives, keep an emergency buffer, and avoid cutting essential spending to meet a target.</p>';
  }
  $("refreshExpenseInsights").addEventListener("click",track);$("createBudgetPlan").addEventListener("click",plan);$("runExpenseForecast").addEventListener("click",forecast);$("getSavingsTips").addEventListener("click",saveTips);
