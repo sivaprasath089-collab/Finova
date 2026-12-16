@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10110f">
-  <meta name="description" content="FINOVA — Your Wealth. Your Way. A personal finance dashboard prototype.">
+  <meta name="description" content="FINOVA — Your Wealth. Your Way. A personal finance workspace.">
   <title>FINOVA — Your Wealth. Your Way.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -83,10 +83,10 @@
         <section class="section-block">
           <div class="section-title-row"><div><div class="eyebrow">AT A GLANCE</div><h2>Financial overview</h2></div><span class="period-label">This month <span>⌄</span></span></div>
           <div class="metrics-grid">
-            <article class="metric-card balance-card"><div class="metric-top"><span>Total balance</span><span class="metric-icon gold-icon">₹</span></div><div class="metric-value" id="balance">₹85,450</div><div class="metric-foot"><span class="status-dot"></span> Demo starting balance</div><div class="metric-decoration"></div></article>
-            <article class="metric-card"><div class="metric-top"><span>Income</span><span class="metric-icon green-icon">↙</span></div><div class="metric-value" id="income">₹1,20,000</div><div class="metric-foot"><span class="trend-up">↗</span> Money received this month</div><div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
-            <article class="metric-card"><div class="metric-top"><span>Expenses</span><span class="metric-icon rose-icon">↗</span></div><div class="metric-value" id="expense">₹34,550</div><div class="metric-foot">Money spent this month</div><div class="mini-bars rose-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
-            <article class="metric-card"><div class="metric-top"><span>Savings rate</span><span class="metric-icon violet-icon">％</span></div><div class="metric-value" id="savingsRate">71.2%</div><div class="metric-foot">Income kept after expenses</div><div class="rate-ring"><span>↗</span></div></article>
+            <article class="metric-card balance-card"><div class="metric-top"><span>Net recorded cash flow</span><span class="metric-icon gold-icon">₹</span></div><div class="metric-value" id="balance">₹0</div><div class="metric-foot"><span class="status-dot"></span> All recorded income minus expenses</div><div class="metric-decoration"></div></article>
+            <article class="metric-card"><div class="metric-top"><span>Income</span><span class="metric-icon green-icon">↙</span></div><div class="metric-value" id="income">₹0</div><div class="metric-foot"><span class="trend-up">↗</span> Money received this month</div><div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+            <article class="metric-card"><div class="metric-top"><span>Expenses</span><span class="metric-icon rose-icon">↗</span></div><div class="metric-value" id="expense">₹0</div><div class="metric-foot">Money spent this month</div><div class="mini-bars rose-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+            <article class="metric-card"><div class="metric-top"><span>Savings rate</span><span class="metric-icon violet-icon">％</span></div><div class="metric-value" id="savingsRate">0.0%</div><div class="metric-foot">Income kept after expenses</div><div class="rate-ring"><span>↗</span></div></article>
           </div>
         </section>
 
@@ -110,23 +110,23 @@
         <div class="lower-grid">
           <section class="surface-card savings-card" id="savings">
             <div class="card-heading"><div><div class="eyebrow">THE FUTURE YOU'RE BUILDING</div><h2>Savings goals</h2></div><span class="goal-tag">1 active goal</span></div>
-            <div class="goal-content"><div class="goal-symbol">⌁</div><div class="goal-main"><div class="goal-title-row"><div><h3>New laptop</h3><p>One step closer to your next big idea.</p></div><strong id="goalPercent">58%</strong></div><div class="goal-track"><span id="goalProgress" style="width:58%"></span></div><div class="goal-amounts"><span id="goalSaved">₹35,000 saved</span><span>Target ₹60,000</span></div></div></div>
+            <div class="goal-content"><div class="goal-symbol">⌁</div><div class="goal-main"><div class="goal-title-row"><div><h3 id="goalName">Your first goal</h3><p>One step closer to your next big idea.</p></div><strong id="goalPercent">58%</strong></div><div class="goal-track"><span id="goalProgress" style="width:58%"></span></div><div class="goal-amounts"><span id="goalSaved">₹35,000 saved</span><span id="goalTarget">Target ₹0</span></div></div></div>
           </section>
-          <section class="insight-card" id="insights"><div class="insight-top"><span class="ai-star">✦</span><span>FINOVA INTELLIGENCE</span><span class="insight-live">PREVIEW</span></div><h2>A little more insight.<br><em>A lot more confidence.</em></h2><p>Explore a sample money insight based on the demo transactions.</p><div class="insight-result" id="insightResult">Your demo spending is currently below your combined category budgets.</div><button class="insight-button" id="askAI">Generate demo insight <span>↗</span></button></section>
+          <section class="insight-card" id="insights"><div class="insight-top"><span class="ai-star">✦</span><span>FINOVA INTELLIGENCE</span><span class="insight-live">PREVIEW</span></div><h2>A little more insight.<br><em>A lot more confidence.</em></h2><p>Explore an insight based on the transactions in your account.</p><div class="insight-result" id="insightResult">Add transactions to see insights based on your recorded finances.</div><button class="insight-button" id="askAI">Generate insight <span>↗</span></button></section>
         </div>
 
 
         <section class="section-block ai-money-lab" id="ai-money-lab">
-          <div class="section-title-row"><div><div class="eyebrow">YOUR PERSONAL MONEY CO-PILOT</div><h2>AI money lab</h2><p class="muted-copy">Smart expense tracking, budget planning, forecasts and savings suggestions.</p></div><span class="ai-lab-badge">✦ SMART TOOLS · DEMO</span></div>
+          <div class="section-title-row"><div><div class="eyebrow">YOUR PERSONAL MONEY CO-PILOT</div><h2>AI money lab</h2><p class="muted-copy">Smart expense tracking, budget planning, forecasts and savings suggestions.</p></div><span class="ai-lab-badge">✦ SMART TOOLS</span></div>
           <div class="ai-tools-grid">
-            <article class="surface-card ai-tool-card"><div class="ai-tool-icon">⌁</div><div class="eyebrow">01 · SMART EXPENSE TRACKER</div><h3>Where is your money going?</h3><p>Automatically groups your recorded demo expenses by category and highlights the largest spend area.</p><div id="aiExpenseBreakdown" class="ai-tool-result"></div><button class="ai-tool-button" id="refreshExpenseInsights">Analyse my expenses ↗</button></article>
+            <article class="surface-card ai-tool-card"><div class="ai-tool-icon">⌁</div><div class="eyebrow">01 · SMART EXPENSE TRACKER</div><h3>Where is your money going?</h3><p>Groups your recorded expenses by category and highlights the largest spend area.</p><div id="aiExpenseBreakdown" class="ai-tool-result"></div><button class="ai-tool-button" id="refreshExpenseInsights">Analyse my expenses ↗</button></article>
             <article class="surface-card ai-tool-card"><div class="ai-tool-icon">▤</div><div class="eyebrow">02 · AI BUDGET PLANNER</div><h3>Build a balanced monthly plan.</h3><div class="ai-plan-fields"><label>Monthly take-home income (₹)<input id="planIncome" type="number" min="0" value="50000"></label><label>Fixed monthly costs (₹)<input id="planFixed" type="number" min="0" value="18000"></label><label>Savings target (₹)<input id="planSavings" type="number" min="0" value="10000"></label></div><button class="ai-tool-button" id="createBudgetPlan">Create my budget plan ↗</button><div id="aiBudgetResult" class="ai-tool-result" aria-live="polite">Enter your figures and generate a suggested plan.</div></article>
-            <article class="surface-card ai-tool-card"><div class="ai-tool-icon">⌁</div><div class="eyebrow">03 · EXPENSE PREDICTION</div><h3>See where this month may end.</h3><p>Projects a simple month-end estimate from your current demo expense run-rate.</p><div id="aiForecastResult" class="ai-tool-result"></div><button class="ai-tool-button" id="runExpenseForecast">Predict month-end spend ↗</button></article>
-            <article class="surface-card ai-tool-card"><div class="ai-tool-icon">✧</div><div class="eyebrow">04 · SMART SAVINGS ASSISTANT</div><h3>Make room for your next goal.</h3><p>Finds a practical savings opportunity using the expenses and savings goal in this demo.</p><div id="aiSavingsResult" class="ai-tool-result"></div><button class="ai-tool-button" id="getSavingsTips">Find savings opportunities ↗</button></article>
+            <article class="surface-card ai-tool-card"><div class="ai-tool-icon">⌁</div><div class="eyebrow">03 · EXPENSE PREDICTION</div><h3>See where this month may end.</h3><p>Projects a simple month-end estimate from your recorded expense run-rate.</p><div id="aiForecastResult" class="ai-tool-result"></div><button class="ai-tool-button" id="runExpenseForecast">Predict month-end spend ↗</button></article>
+            <article class="surface-card ai-tool-card"><div class="ai-tool-icon">✧</div><div class="eyebrow">04 · SMART SAVINGS ASSISTANT</div><h3>Make room for your next goal.</h3><p>Finds a practical savings opportunity using your recorded expenses and savings goal.</p><div id="aiSavingsResult" class="ai-tool-result"></div><button class="ai-tool-button" id="getSavingsTips">Find savings opportunities ↗</button></article>
           </div>
         </section>
 
-        <footer class="footer"><a class="footer-brand" href="#overview">FINOVA<span>.</span></a><span>Your Wealth. Your Way.</span><span>Connected account · User-entered data</span></footer>
+        <footer class="footer"><a class="footer-brand" href="#overview">FINOVA<span>.</span></a><span>Your Wealth. Your Way.</span><span>Secure account · User-entered data</span></footer>
         <p class="disclaimer">FINOVA stores transactions you enter in your private Supabase account. It does not connect to bank accounts or fetch live card offers. Planning tools use transparent calculations and are educational, not financial advice.</p>
       </div>
     </main>
@@ -168,7 +168,7 @@
   <dialog class="exit-dialog" id="exitDialog" aria-labelledby="exitTitle"><div class="exit-dialog-content"><span class="eyebrow">FINOVA SESSION</span><h2 id="exitTitle">Do you want to exit?</h2><p>Your saved account data will remain safe. You can choose to stay in FINOVA or exit this app window.</p><div class="exit-dialog-actions"><button type="button" class="cancel-button" id="skipExit">Skip</button><button type="button" class="exit-confirm-button" id="confirmExit">Exit</button></div><p class="exit-dialog-note" id="exitNote" role="status" aria-live="polite"></p></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="finova-brain.js"></script>
-  <script src="script.js?v=finova-mobile-drawer-5"></script>
+  <script src="script.js?v=finova-supabase-data-1"></script>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>if(window.supabase && window.FINOVA_CONFIG && window.FINOVA_CONFIG.supabaseUrl && !window.FINOVA_CONFIG.supabaseUrl.includes("YOUR_PROJECT_REF")) window.finovaSupabase=window.supabase.createClient(window.FINOVA_CONFIG.supabaseUrl,window.FINOVA_CONFIG.supabaseAnonKey);</script>
