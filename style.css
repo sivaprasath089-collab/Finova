@@ -232,3 +232,11 @@ body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;co
 #transactionList .transaction-actions{display:flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:2;flex:0 0 auto;gap:8px;margin-left:auto;}
 #transactionList .transaction-action{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center;justify-content:center;min-height:30px;padding:7px 11px;font-size:10px;font-weight:700;}
 @media(max-width:520px){#transactionList .transaction-actions{width:100%;justify-content:flex-end;margin:4px 0 0 42px;}#transactionList .transaction-action{min-height:34px;padding:8px 13px;}}
+
+
+/* Transaction controls: place actions directly under each transaction's details. */
+#transactionList .transaction-row{align-items:flex-start;}
+#transactionList .transaction-details{display:flex;flex-direction:column;align-items:flex-start;gap:5px;}
+#transactionList .transaction-actions{display:flex!important;visibility:visible!important;opacity:1!important;position:static!important;width:auto!important;justify-content:flex-start!important;gap:8px;margin:5px 0 0!important;}
+#transactionList .transaction-action{display:inline-flex!important;visibility:visible!important;opacity:1!important;min-width:58px;min-height:32px;padding:7px 12px;border:1px solid #9a8050;background:#29271f;color:#f0d69d;font-size:11px;font-weight:800;}
+#transactionList .transaction-action.delete{border-color:#92534d;background:#30211f;color:#f0aaa3;}
