@@ -16,9 +16,9 @@
   const skip = document.getElementById("skipExit");
   const confirm = document.getElementById("confirmExit");
   const note = document.getElementById("exitNote");
-  if (!exitButton || !dialog || !skip || !confirm) return;
+  if (!dialog || !skip || !confirm) return;
 
-  exitButton.addEventListener("click", () => {
+  if (exitButton) exitButton.addEventListener("click", () => {
     note.textContent = "";
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
