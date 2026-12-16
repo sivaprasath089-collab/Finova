@@ -44,11 +44,11 @@ function renderTransactions(){
     details.append(title,meta);
     const amount=document.createElement("strong");amount.className="transaction-amount "+(item.type==="income"?"amount-income":"amount-expense");
     amount.textContent=(item.type==="income"?"+ ":"− ")+money(item.amount);
-    const actions=document.createElement("div");actions.className="transaction-actions";
-    const edit=document.createElement("button");edit.type="button";edit.className="transaction-action";edit.textContent="Edit";edit.setAttribute("aria-label","Edit "+item.name);edit.addEventListener("click",()=>openEditTransaction(item.id));
-    const remove=document.createElement("button");remove.type="button";remove.className="transaction-action delete";remove.textContent="Delete";remove.setAttribute("aria-label","Delete "+item.name);remove.addEventListener("click",()=>deleteTransaction(item.id));
+    const actions=document.createElement("div");actions.className="transaction-actions";actions.setAttribute("role","group");actions.setAttribute("aria-label","Actions for "+item.name);
+    const edit=document.createElement("button");edit.type="button";edit.className="transaction-action";edit.textContent="Edit";edit.style.display="inline-flex";edit.style.visibility="visible";edit.style.opacity="1";edit.setAttribute("aria-label","Edit "+item.name);edit.addEventListener("click",()=>openEditTransaction(item.id));
+    const remove=document.createElement("button");remove.type="button";remove.className="transaction-action delete";remove.textContent="Delete";remove.style.display="inline-flex";remove.style.visibility="visible";remove.style.opacity="1";remove.setAttribute("aria-label","Delete "+item.name);remove.addEventListener("click",()=>deleteTransaction(item.id));
     actions.append(edit,remove);
-    row.append(symbol,details,amount,actions);list.append(row);
+    row.append(symbol,details,amount);row.append(actions);list.append(row);
   });
   const emptyState=document.getElementById("emptyTransactions");
   emptyState.hidden=items.length!==0;
