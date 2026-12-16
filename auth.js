@@ -52,12 +52,13 @@
   };
   async function loadUserData(userId){
     if(!window.FINOVA_APP)throw new Error("The FINOVA dashboard did not finish loading. Refresh the page.");
-    const [tx,budgets,goals]=await Promise.all([
+    const [tx,budgets,goals,categories]=await Promise.all([
       client.from("transactions").select("*").eq("user_id",userId).order("occurred_at",{ascending:false}).limit(1000),
       client.from("budgets").select("*").eq("user_id",userId).order("category"),
-      client.from("savings_goals").select("*").eq("user_id",userId).order("created_at",{ascending:false}).limit(1)
+      client.from("savings_goals").select("*").eq("user_id",userId).order("created_at",{ascending:false}).limit(1),
+      client.from("categories").select("id,name,type,is_default").eq("user_id",userId).order("type").order("name")
     ]);
-    for(const result of [tx,budgets,goals])if(result.error)throw result.error;
+    for(const result of [tx,budgets,goals,categories])if(result.error)throw result.error;
     const rows=tx.data||[];
     const transactions=rows.map(t=>({id:t.id,name:t.description,category:t.category,type:t.type,amount:Number(t.amount),date:new Date(t.occurred_at).toLocaleDateString("en-IN"),occurredAt:t.occurred_at,icon:t.type==="income"?"↙":"•"}));
     const localMonthKey=value=>{const date=new Date(value);return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");};
@@ -75,7 +76,8 @@
         spent:thisMonth.filter(t=>t.type==="expense"&&t.category===b.category).reduce((sum,t)=>sum+t.amount,0),
         limit:Number(b.monthly_limit)
       })),
-      goal:goal?{name:goal.name,saved:Number(goal.saved_amount),target:Number(goal.target_amount)}:{name:"Your first goal",saved:0,target:0}
+      goal:goal?{name:goal.name,saved:Number(goal.saved_amount),target:Number(goal.target_amount)}:{name:"Your first goal",saved:0,target:0},
+      categories:categories.data||[]
     };
     window.FINOVA_APP.setData(next);
     say("");
@@ -122,6 +124,51 @@
     const {error}=await client.auth.signOut();if(error){say(error.message,true);return;}showGate();setMode("signin");
   });
   window.FINOVA_DB={
+    async listCategories(){
+      const {data:{user},error:userError}=await client.auth.getUser();
+      if(userError)throw userError;if(!user)throw new Error("Please sign in first.");
+      const {data,error}=await client.from("categories").select("id,name,type,is_default").eq("user_id",user.id).order("type").order("name");
+      if(error)throw error;return data||[];
+    },
+    async addCategory(category){
+      const {data:{user},error:userError}=await client.auth.getUser();
+      if(userError)throw userError;if(!user)throw new Error("Please sign in first.");
+      const name=String(category.name||"").trim(),type=category.type;
+      if(!name||name.length>40||!["income","expense"].includes(type))throw new Error("Enter a category name up to 40 characters and choose a valid type.");
+      const {data,error}=await client.from("categories").insert({user_id:user.id,name,type,is_default:false}).select("id,name,type,is_default").single();
+      if(error)throw error;return data;
+    },
+    async renameCategory(id,newName){
+      const {data:{user},error:userError}=await client.auth.getUser();
+      if(userError)throw userError;if(!user)throw new Error("Please sign in first.");
+      const name=String(newName||"").trim();if(!name||name.length>40)throw new Error("Category names must contain 1–40 characters.");
+      const {data:current,error:readError}=await client.from("categories").select("id,name,type,is_default").eq("id",id).eq("user_id",user.id).single();
+      if(readError)throw readError;if(!current)throw new Error("Category not found.");
+      if(current.is_default)throw new Error("Default categories cannot be renamed.");
+      const {data:duplicate,error:dupError}=await client.from("categories").select("id").eq("user_id",user.id).eq("type",current.type).ilike("name",name).neq("id",id).maybeSingle();
+      if(dupError)throw dupError;if(duplicate)throw new Error("A category with this name already exists.");
+      const {error:txError}=await client.from("transactions").update({category:name}).eq("user_id",user.id).eq("category",current.name).eq("type",current.type);
+      if(txError)throw txError;
+      const {error:budgetError}=await client.from("budgets").update({category:name}).eq("user_id",user.id).eq("category",current.name);
+      if(budgetError)throw budgetError;
+      const {data,error}=await client.from("categories").update({name}).eq("id",id).eq("user_id",user.id).select("id,name,type,is_default").single();
+      if(error)throw error;return data;
+    },
+    async deleteCategory(id){
+      const {data:{user},error:userError}=await client.auth.getUser();
+      if(userError)throw userError;if(!user)throw new Error("Please sign in first.");
+      const {data:current,error:readError}=await client.from("categories").select("id,name,type,is_default").eq("id",id).eq("user_id",user.id).single();
+      if(readError)throw readError;if(!current)throw new Error("Category not found.");
+      if(current.is_default)throw new Error("Default categories cannot be deleted.");
+      const [tx,budget]=await Promise.all([
+        client.from("transactions").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("category",current.name).eq("type",current.type),
+        client.from("budgets").select("category",{count:"exact",head:true}).eq("user_id",user.id).eq("category",current.name)
+      ]);
+      if(tx.error)throw tx.error;if(budget.error)throw budget.error;
+      if((tx.count||0)>0||(budget.count||0)>0)throw new Error("This category is used by transactions or budgets. Rename or reassign those records before deleting it.");
+      const {error}=await client.from("categories").delete().eq("id",id).eq("user_id",user.id);
+      if(error)throw error;return true;
+    },
     async saveBudget(budget){
       const {data:{user},error:userError}=await client.auth.getUser();
       if(userError)throw userError;
