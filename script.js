@@ -260,7 +260,7 @@ document.querySelectorAll(".nav-link").forEach(link=>{
     requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
   });
 });
-window.FINOVA_APP={setData(next){data={...EMPTY_DATA,...next};recalculateTotals();render();document.dispatchEvent(new CustomEvent("finova:data-loaded"));},getData(){return data;}};
+window.FINOVA_APP={setData(next){data={...EMPTY_DATA,...next};recalculateTotals();render();document.dispatchEvent(new CustomEvent("finova:data-loaded"));},getData(){return data;},openEditTransaction,deleteTransaction};
 render();
 
 /* FINOVA Assistant: transparent prototype data; replace with verified live feeds + secure AI backend later. */
