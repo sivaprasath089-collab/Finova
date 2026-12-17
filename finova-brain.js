@@ -264,7 +264,7 @@
           body="Unga income, expense, budget, savings goal pathi help pannuren. Loan, interest maadhiri general money topics-aiyum simple-ah explain pannuren. Enna paakanum? 😊";break;
         case "help":
           title="✨ Enna help venum?";
-          body="Ippadi kelunga:<br>📊 <b>Indha maasam evlo selavu panniruken?</b><br>🧾 <b>En latest expense enna?</b><br>🏦 <b>Loan edukka munnaadi edhai compare pannanum?</b><br>💡 <b>Fixed, floating interest difference enna?</b><br>💰 <b>En debt-ai epdi manage pannalaam?</b><br><br>Unga FINOVA records base panni account questions-ku answer solren. Live bank rates enakku available illa. Edhula start pannalaam? 😊";break;
+          body="Ippadi kelunga:<br>📊 <b>Indha maasam evlo selavu panniruken?</b><br>🧾 <b>En latest expense enna?</b><br>💰 <b>Ennaku kadaisiya vantha income sollu.</b><br>🏦 <b>Loan edukka munnaadi edhai compare pannanum?</b><br>💡 <b>Fixed, floating interest difference enna?</b><br>💰 <b>En debt-ai epdi manage pannalaam?</b><br><br>Unga FINOVA records base panni account questions-ku answer solren. Live bank rates enakku available illa. Edhula start pannalaam? 😊";break;
         case "summary":
           title="💼 Unga FINOVA money summary";
           body="FINOVA-la record pannina total income: <b>"+money(totalIncome)+"</b><br>Total expenses: <b>"+money(totalExpense)+"</b><br>Net balance: <b>"+money(balance)+"</b><br>Indha maasam income: <b>"+money(monthIncome)+"</b><br>Indha maasam expenses: <b>"+money(monthExpense)+"</b><br><br>Idhu FINOVA-la irukkira transactions mattum base pannina summary. Innum edhai paakanum? 😊";break;
