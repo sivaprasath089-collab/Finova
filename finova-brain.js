@@ -31,6 +31,7 @@
     if(/(financial health|health score|money health)/.test(q))return "health";
     if(/(compare|comparison|versus|vs\.?|difference).*(month|spend|expense)|this month.*last month|last month.*this month/.test(q))return "month_compare";
     if(/(last month|previous month|prior month)/.test(q))return "previous_month";
+    if(/\b(?:last|latest|most recent)\s+(?:recorded\s+)?(?:expense|spend|spending|purchase|transaction)\b|\b(?:most recent|latest)\s+(?:recorded\s+)?expense\b/.test(q))return "latest_expense";
     if(/(forecast|predict|month end|expected spend|estimate.*expense)/.test(q))return "forecast";
     if(/(budget.*(used|utili|breakdown|status)|how much.*budget|remaining.*budget|budget remaining)/.test(q))return "budget_analysis";
     if(/(over budget|overspend|exceed.*budget|budget.*exceed)/.test(q))return "overspending";
@@ -97,6 +98,16 @@
         title="Hello! Welcome to FINOVA.";body="It's lovely to help. I can explain the income, expenses, budgets, savings goals and spending patterns you've recorded in FINOVA. Please feel free to ask your question in your own words.";break;
       case "summary":
         title="Your FINOVA money snapshot";body="All recorded income: <b>"+money(totalIncome)+"</b><br>All recorded expenses: <b>"+money(totalExpense)+"</b><br>Recorded cash-flow difference: <b>"+money(balance)+"</b><br>This month's income: <b>"+money(monthIncome)+"</b><br>This month's expenses: <b>"+money(monthExpense)+"</b>. These totals include only transactions currently loaded in FINOVA.";break;
+      case "latest_expense":{
+        const latest=expenses.slice().sort((a,b)=>(dateOf(b)?.getTime()||0)-(dateOf(a)?.getTime()||0))[0];
+        title="Your latest recorded expense";
+        if(latest){
+          const latestDate=dateOf(latest);
+          const dateLabel=latestDate?latestDate.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):(latest.date||"Date unavailable");
+          body="<b>"+escapeHtml(latest.name||"Expense")+"</b> · "+money(latest.amount)+"<br>Category: <b>"+escapeHtml(latest.category||"Other")+"</b><br>Date: "+escapeHtml(dateLabel)+".";
+        }else body="No expense transactions are currently loaded in FINOVA.";
+        break;
+      }
       case "expenses":
         title="Your recorded expenses";body="All loaded expense transactions total <b>"+money(totalExpense)+"</b> across "+expenses.length+" transaction(s). This month: <b>"+money(monthExpense)+"</b> across "+thisExpenses.length+" transaction(s).";break;
       case "previous_month":{
