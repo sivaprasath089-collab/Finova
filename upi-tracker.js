@@ -237,19 +237,19 @@
   const moneyINR=value=>"₹"+Number(value||0).toLocaleString("en-IN",{maximumFractionDigits:2});
   const analyticsEscape=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   function identifyPayment(description,type){
-    const raw=String(description||"").replace(/[\\r\\n\\t]+/g," ").replace(/\\s+/g," ").trim();
+    const raw=String(description||"").replace(/[\r\n\t]+/g," ").replace(/\s+/g," ").trim();
     if(!raw)return null;
-    const isCredit=/\\b(?:received|credit|credited|cr|deposit|refund)\\b/i.test(raw);
+    const isCredit=/\b(?:received|credit|credited|cr|deposit|refund)\b/i.test(raw);
     const direction=type==="income"||isCredit?"income":"expense";
-    const stop="(?=\\\\s+(?:UPI\\\\s+txn(?:action)?\\\\s+ID|UPI\\\\s+ref(?:erence)?|txn\\\\s*id|transaction\\\\s*id|RRN|UTR|Note\\\\s*:|State\\\\s+Bank|HDFC\\\\s+Bank|ICICI\\\\s+Bank|Axis\\\\s+Bank|₹|INR\\\\b)|$)";
+    const stop="(?=\\s+(?:UPI\\s+txn(?:action)?\\s+ID|UPI\\s+ref(?:erence)?|txn\\s*id|transaction\\s*id|RRN|UTR|Note\\s*:|State\\s+Bank|HDFC\\s+Bank|ICICI\\s+Bank|Axis\\s+Bank|₹|INR\\b)|$)";
     let person="";
-    const paid=raw.match(new RegExp("\\\\bPaid\\\\s+to\\\\s+(.+?)"+stop,"i"));
-    const received=raw.match(new RegExp("\\\\b(?:Received|Credited)\\\\s+from\\\\s+(.+?)"+stop,"i"));
+    const paid=raw.match(new RegExp("\\bPaid\\s+to\\s+(.+?)"+stop,"i"));
+    const received=raw.match(new RegExp("\\b(?:Received|Credited)\\s+from\\s+(.+?)"+stop,"i"));
     if(direction==="income"&&received)person=received[1];
     else if(paid)person=paid[1];
     else if(received)person=received[1];
-    if(!person){const transfer=raw.match(new RegExp("\\\\b(?:sent|transferred|debited)\\\\s+to\\\\s+(.+?)"+stop,"i"));if(transfer)person=transfer[1];}
-    person=person.replace(/\\s+(?:via|using)\\s+(?:Navi\\s+)?UPI.*$/i,"").replace(/\\s+(?:State\\s+Bank\\s+of\\s+India|HDFC\\s+Bank|ICICI\\s+Bank|Axis\\s+Bank).*$/i,"").replace(/\\s+[–—-]\\s*\\d{3,}.*$/,"").replace(/^[*:\\-| ]+|[*:\\-| ]+$/g,"").trim();
+    if(!person){const transfer=raw.match(new RegExp("\\b(?:sent|transferred|debited)\\s+to\\s+(.+?)"+stop,"i"));if(transfer)person=transfer[1];}
+    person=person.replace(/\s+(?:via|using)\s+(?:Navi\s+)?UPI.*$/i,"").replace(/\s+(?:State\s+Bank\s+of\s+India|HDFC\s+Bank|ICICI\s+Bank|Axis\s+Bank).*$/i,"").replace(/\s+[–—-]\s*\d{3,}.*$/,"").replace(/^[*:\-| ]+|[*:\-| ]+$/g,"").trim();
     if(!person||/^(UPI|VPA|PAYMENT|TRANSFER|DEBIT|CREDIT)$/i.test(person))person="";
     return {person:person.slice(0,90),direction};
   }
