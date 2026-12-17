@@ -380,3 +380,11 @@ body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;co
  .all-transactions-toolbar select{width:100%}
  .all-transactions-content{padding:0 18px 20px}
 }
+
+/* FINOVA AI data-sharing consent */
+.chat-ai-consent{display:flex;align-items:flex-start;gap:8px;padding:8px 11px;border-top:1px solid #30332b;background:#1b1e18;color:#aeb1a5;font-size:8px;line-height:1.45;cursor:pointer}
+.chat-ai-consent input{flex:0 0 auto;margin:2px 0 0;accent-color:#c9a45e}
+.chat-ai-consent strong{color:#e4d1a5;font-size:8px}
+.chat-ai-consent span{display:block}
+body.light-theme .chat-ai-consent{background:#f4f1e8;color:#666}
+body.light-theme .chat-ai-consent strong{color:#71572a}
