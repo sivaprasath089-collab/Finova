@@ -31,7 +31,7 @@
   }
   const amountValue=value=>{const n=Number(String(value||"").replace(/[₹,\s]/g,"").replace(/[()]/g,""));return Number.isFinite(n)?Math.abs(n):0;};
   const headerIndex=(headers,patterns)=>headers.findIndex(h=>patterns.some(p=>p.test(h)));
-  function mapRows(matrix){
+  function mapRows(matrix, forcedType){
     const headers=matrix[0].map(v=>String(v||"").trim().toLowerCase().replace(/\s+/g," "));
     const dateI=headerIndex(headers,[/^date$/, /txn date/, /transaction date/, /value date/]);
     const descI=headerIndex(headers,[/description/,/narration/,/particulars/,/remarks/,/transaction details/,/merchant/]);
@@ -72,7 +72,7 @@
   fileInput.addEventListener("change",()=>{const file=fileInput.files?.[0];previewRows=[];$("upiPreviewWrap").hidden=true;$("upiPreviewBtn").disabled=!file;$("upiFileName").textContent=file?file.name+" · "+Math.ceil(file.size/1024)+" KB":"No file selected · CSV only";status(file?"Ready to read this CSV locally.":"Choose a CSV statement to begin.");});
   $("upiPreviewBtn").addEventListener("click",async()=>{
     const file=fileInput.files?.[0];if(!file)return;if(file.size>5*1024*1024){status("Please choose a CSV smaller than 5 MB.");return;}
-    try{const matrix=parseCSV((await file.text()).replace(/^\uFEFF/,""));if(matrix.length<2)throw new Error("The CSV has no transaction rows.");const forced=$("upiType").value;previewRows=mapRows(matrix).map(r=>({...r,type:forced==="auto"?r.type:forced,category:$("upiCategory").value}));if(!previewRows.length)throw new Error("No UPI transactions recognised. Check descriptions and CSV headers.");renderPreview();}
+    try{const matrix=parseCSV((await file.text()).replace(/^\uFEFF/,""));if(matrix.length<2)throw new Error("The CSV has no transaction rows.");const forced=$("upiType").value;previewRows=mapRows(matrix,forced).map(r=>({...r,type:forced==="auto"?r.type:forced,category:$("upiCategory").value}));if(previewRows.length>500)throw new Error("This statement contains more than 500 UPI rows. Split it into smaller CSV files.");if(!previewRows.length)throw new Error("No UPI transactions recognised. Check descriptions and CSV headers.");renderPreview();}
     catch(error){previewRows=[];$("upiPreviewWrap").hidden=true;status(error.message||"Unable to read this CSV.");}
   });
   $("upiImportBtn").addEventListener("click",async()=>{
