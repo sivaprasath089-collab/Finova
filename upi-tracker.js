@@ -370,7 +370,7 @@
       ["rs aradhadevi bramaniyam", "Mrs Saradhadevi Subramaniyam"],
       ["hanikai alajee", "Thanikai Balajee S"]
     ]);
-    const aliasKey=person.toLocaleLowerCase().replace(/\\s+/g," ").trim();
+    const aliasKey=person.toLocaleLowerCase().replace(/\s+/g," ").trim();
     if(verifiedPayeeAliases.has(aliasKey))person=verifiedPayeeAliases.get(aliasKey);
     if(!person||/^(UPI|VPA|PAYMENT|TRANSFER|DEBIT|CREDIT|DR|CR)$/i.test(person))person="";
     return {person:person.slice(0,90),direction};
