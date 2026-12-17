@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
-  <link rel="stylesheet" href="style.css?v=finova-notification-navigation-20261217">
+  <link rel="stylesheet" href="style.css?v=finova-delete-controls-20261217">
 </head>
 <body>
   <section class="auth-gate" id="authGate" hidden><div class="auth-card"><div class="auth-brand"><span class="auth-brand-mark">F</span> FINOVA<span style="color:#c9a45e">.</span></div><div class="eyebrow">YOUR WEALTH. YOUR WAY.</div><h1 id="authModeLabel">Welcome back</h1><p>Sign in to securely access your personal finance workspace.</p><form id="authForm"><label class="auth-field">Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label class="auth-field">Password<span class="password-control"><input id="authPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"><button class="password-visibility" type="button" data-password-target="authPassword" aria-label="Show password">Show</button></span></label><label class="auth-field" id="confirmField" hidden>Confirm password<span class="password-control"><input id="authPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password"><button class="password-visibility" type="button" data-password-target="authPasswordConfirm" aria-label="Show confirm password">Show</button></span></label><button class="auth-submit" id="authSubmit" type="submit">Sign in</button></form><button class="auth-toggle" id="forgotPassword" type="button">Forgot password?</button><button class="auth-toggle" id="authToggle" type="button">New to FINOVA? Create an account</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-security">Protected by Supabase authentication. Your finance records are private to your account. Never share OTPs, passwords, card numbers or CVV.</div></div></section>
@@ -219,7 +219,7 @@
  </form>
 </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=finova-notification-navigation-20261217"></script>
+  <script src="script.js?v=finova-delete-controls-20261217"></script>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>if(window.supabase && window.FINOVA_CONFIG && window.FINOVA_CONFIG.supabaseUrl && !window.FINOVA_CONFIG.supabaseUrl.includes("YOUR_PROJECT_REF")) window.finovaSupabase=window.supabase.createClient(window.FINOVA_CONFIG.supabaseUrl,window.FINOVA_CONFIG.supabaseAnonKey);</script>
