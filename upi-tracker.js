@@ -44,7 +44,7 @@
   };
   function findHeader(matrix) {
     for(let i=0;i<Math.min(matrix.length,12);i++){
-      const h=matrix[i].map(v=>clean(v).toLowerCase().replace(/\s+/g," "));
+      const h=matrix[i].map(v=>clean(v).toLowerCase().replace(/[\s_-]+/g," "));
       if(headerIndex(h,patterns.date)>=0&&headerIndex(h,patterns.desc)>=0&&
         (headerIndex(h,patterns.amount)>=0||headerIndex(h,patterns.debit)>=0||headerIndex(h,patterns.credit)>=0))
         return {row:i,headers:h};
@@ -156,6 +156,13 @@
       const headers=Object.keys(rows[0]||{});
       return mapMatrix([headers,...rows.map(row=>headers.map(key=>row[key]??""))],forcedType);
     }
+    if(ext==="json"){
+      const data=JSON.parse(await file.text());
+      const rows=Array.isArray(data)?data:(data.transactions||data.data||data.rows);
+      if(!Array.isArray(rows)||!rows.length)throw new Error("JSON must contain a transaction array.");
+      const headers=Object.keys(rows[0]||{});
+      return mapMatrix([headers,...rows.map(row=>headers.map(key=>row[key]??""))],forcedType);
+    }
     if(ext==="xlsx"||ext==="xls"){
       if(!window.XLSX)throw new Error("Excel reader didn't load. Check your internet connection and refresh FINOVA.");
       const workbook=window.XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
@@ -173,9 +180,10 @@
         content.items.forEach(item=>{if(!item.str||!item.str.trim())return;const y=Math.round(item.transform[5]);if(!buckets.has(y))buckets.set(y,[]);buckets.get(y).push({x:item.transform[4],text:item.str});});
         all+=[...buckets.entries()].sort((a,b)=>b[0]-a[0]).map(([,items])=>items.sort((a,b)=>a.x-b.x).map(x=>x.text).join(" ")).join("\n")+"\n";
       }
-      try { return parsePDFText(all,forcedType); }\n      catch (textPdfError) { return readScannedPDF(pdf,forcedType); }
+      try { return parsePDFText(all,forcedType); }
+      catch (textPdfError) { return readScannedPDF(pdf,forcedType); }
     }
-    throw new Error("Unsupported file type. Choose CSV, TXT, PDF, Excel (.xlsx/.xls), OFX or QIF.");
+    throw new Error("Unsupported file type. Choose CSV, TXT, TSV, PDF, Excel (.xlsx/.xls), OFX, QFX, QIF or JSON.");
   }
   const norm=v=>clean(v).toLowerCase().replace(/\s+/g," ");
   const key=r=>[norm(r.name),r.type,Number(r.amount).toFixed(2),new Date(r.occurred_at).toISOString().slice(0,10)].join("|");
