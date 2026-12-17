@@ -40,7 +40,27 @@
   const profileDialog=document.getElementById("profileDialog");
   const profileForm=document.getElementById("profileForm");
   const profileStatus=document.getElementById("profileStatus");
+  const mobileInput=document.getElementById("profileMobile");
+  const mobileError=document.getElementById("profileMobileError");
+  const countrySelect=document.getElementById("profileCountry");
+  let phoneWidget=null;
   const profileMessage=(message,isError=false)=>{profileStatus.textContent=message;profileStatus.dataset.error=isError?"true":"false";};
+  const fillCountries=()=>{
+    if(!countrySelect||countrySelect.options.length>1||!window.intlTelInput)return;
+    window.intlTelInput.getCountryData().slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(country=>{
+      const option=document.createElement("option");option.value=country.name;option.textContent=country.name;option.dataset.iso2=country.iso2;countrySelect.append(option);
+    });
+  };
+  if(mobileInput&&window.intlTelInput){
+    phoneWidget=window.intlTelInput(mobileInput,{
+      initialCountry:"in",separateDialCode:true,nationalMode:true,formatAsYouType:true,
+      countrySearch:true,showFlags:true,allowDropdown:true,
+      loadUtils:()=>import("https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js")
+    });
+    mobileInput.addEventListener("input",()=>{if(mobileError)mobileError.textContent="";});
+    mobileInput.addEventListener("countrychange",()=>{if(mobileError)mobileError.textContent="";});
+  }
+  fillCountries();
   const refreshProfileHeader=(metadata,email)=>{
     const fullName=String(metadata.display_name||metadata.full_name||metadata.name||email?.split("@")[0]||"FINOVA member").trim();
     const initials=fullName.split(/[\\s._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"F";
@@ -52,14 +72,22 @@
   document.getElementById("profileOpen")?.addEventListener("click",async()=>{
     try{
       const {data:{user},error}=await client.auth.getUser();if(error)throw error;if(!user)throw new Error("Please sign in again.");
-      const m=user.user_metadata||{};
+      const m=user.user_metadata||{},address=m.address_details||{};
       profileForm.elements.fullName.value=m.full_name||m.name||"";
       profileForm.elements.displayName.value=m.display_name||m.full_name||m.name||"";
       profileForm.elements.age.value=m.age??"";
-      profileForm.elements.mobile.value=m.mobile||"";
       profileForm.elements.email.value=user.email||"";
-      profileForm.elements.address.value=m.address||"";
-      profileMessage("");
+      if(phoneWidget){phoneWidget.setNumber(m.mobile||"");}
+      else mobileInput.value=m.mobile||"";
+      profileForm.elements.addressLine1.value=address.line1||m.address||"";
+      profileForm.elements.addressLine2.value=address.line2||"";
+      profileForm.elements.city.value=address.city||"";
+      profileForm.elements.district.value=address.district||"";
+      profileForm.elements.state.value=address.state||"";
+      profileForm.elements.postalCode.value=address.postal_code||"";
+      if(address.country)profileForm.elements.country.value=address.country;
+      else profileForm.elements.country.value="";
+      profileMessage("");if(mobileError)mobileError.textContent="";
       if(typeof profileDialog.showModal==="function")profileDialog.showModal();else profileDialog.setAttribute("open","");
     }catch(error){notify(error.message||"Could not load your profile.",true);}
   });
@@ -74,17 +102,37 @@
       const fullName=profileForm.elements.fullName.value.trim();
       const displayName=profileForm.elements.displayName.value.trim();
       const ageValue=profileForm.elements.age.value.trim();
-      const mobile=profileForm.elements.mobile.value.trim();
-      const address=profileForm.elements.address.value.trim();
+      const addressLine1=profileForm.elements.addressLine1.value.trim();
+      const addressLine2=profileForm.elements.addressLine2.value.trim();
+      const city=profileForm.elements.city.value.trim();
+      const district=profileForm.elements.district.value.trim();
+      const state=profileForm.elements.state.value.trim();
+      const postalCode=profileForm.elements.postalCode.value.trim();
+      const country=profileForm.elements.country.value;
       if(!fullName||!displayName)throw new Error("Please enter your full name and preferred name.");
       if(ageValue&&(Number(ageValue)<13||Number(ageValue)>120))throw new Error("Please enter a valid age.");
-      if(mobile&&!/^[+()\\d\\s.-]{7,20}$/.test(mobile))throw new Error("Please enter a valid mobile number.");
-      const {data,error}=await client.auth.updateUser({data:{full_name:fullName,display_name:displayName,age:ageValue?Number(ageValue):null,mobile:mobile||null,address:address||null}});
+      if(!mobileInput.value.trim())throw new Error("Please enter your mobile number.");
+      if(!phoneWidget)throw new Error("The international phone selector could not load. Refresh the page and try again.");
+      await phoneWidget.promise;
+      if(!phoneWidget.isValidNumber()){
+        const selected=phoneWidget.getSelectedCountry()?.name||"selected country";
+        if(mobileError)mobileError.textContent="Enter a valid phone number for "+selected+". Include the correct country code.";
+        mobileInput.focus();
+        throw new Error("Please enter a valid international mobile number.");
+      }
+      if(!addressLine1||!city||!state||!postalCode||!country)throw new Error("Please complete address line 1, city, state / province, PIN / postal code and country.");
+      const mobile=phoneWidget.getNumber();
+      const addressDetails={line1:addressLine1,line2:addressLine2||null,city,district:district||null,state,postal_code:postalCode,country};
+      const address=[addressLine1,addressLine2,city,district,state,postalCode,country].filter(Boolean).join(", ");
+      const {data,error}=await client.auth.updateUser({data:{full_name:fullName,display_name:displayName,age:ageValue?Number(ageValue):null,mobile,address,address_details:addressDetails}});
       if(error)throw error;
       refreshProfileHeader(data.user?.user_metadata||{display_name:displayName},data.user?.email||profileForm.elements.email.value);
       profileMessage("Your profile has been saved successfully.");
-      notify("Profile updated successfully.");
-    }catch(error){profileMessage(error.message||"Could not save your profile.",true);}
+      const wasCreated=!profileForm.dataset.profileCreated;
+      notify(wasCreated?"Profile created successfully!":"Profile updated successfully.");
+      profileForm.dataset.profileCreated="true";
+      closeProfile();
+    }catch(error){profileMessage(error.message||"Could not save your profile.",true);if(!mobileError?.textContent&&/mobile|phone/i.test(error.message||"")){if(mobileError)mobileError.textContent=error.message||"Check your phone number.";}}
     finally{save.disabled=false;}
   });
   document.getElementById("profilePasswordReset")?.addEventListener("click",async()=>{
