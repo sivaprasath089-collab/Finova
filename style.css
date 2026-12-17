@@ -349,3 +349,5 @@ body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;co
 .transaction-row.notification-target-highlight{animation:notificationTargetPulse 2.4s ease-out;border-color:var(--gold-light);box-shadow:0 0 0 3px #c9a45e36,0 12px 28px #0003}
 @keyframes notificationTargetPulse{0%,35%{background:#c9a45e25}100%{background:var(--panel)}}
 @media(max-width:650px){.notification-panel{right:-50px;width:min(370px,calc(100vw - 24px));top:43px}.notification-item{padding:12px}.notification-item-icon{width:32px;height:32px;flex-basis:32px}}
+
+.transaction-action:disabled,.category-row-actions button:disabled{opacity:.58;cursor:wait}
