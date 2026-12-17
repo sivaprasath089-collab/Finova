@@ -9,6 +9,7 @@
   const clean = value => String(value||"").toLowerCase().replace(/[^a-z0-9₹.,?\s-]/g," ").replace(/\s+/g," ").trim();
   const sum = list => list.reduce((total,item)=>total+(Number(item.amount)||0),0);
   let lastIntent = "help";
+  let lastCategory = "";
   const dateOf = item => {
     const raw=item.occurredAt||item.date;
     if(!raw)return null;
@@ -17,15 +18,19 @@
     const match=String(raw).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return match?new Date(Number(match[3]),Number(match[2])-1,Number(match[1])):null;
   };
-  const monthItems = list => {
-    const now=new Date();
-    return list.filter(item=>{const d=dateOf(item);return d&&d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
+  const monthItems = (list,offset=0) => {
+    const now=new Date(),target=new Date(now.getFullYear(),now.getMonth()+offset,1);
+    return list.filter(item=>{const d=dateOf(item);return d&&d.getMonth()===target.getMonth()&&d.getFullYear()===target.getFullYear();});
   };
+  const monthLabel = offset => {const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+offset);return d.toLocaleDateString("en-IN",{month:"long",year:"numeric"});};
+  const monthSum = (list,offset=0) => sum(monthItems(list,offset));
   function getIntent(question){
     const q=clean(question);
     if(/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q))return "greeting";
     if(/(help|what can you do|capabilit|how to use)/.test(q))return "help";
     if(/(financial health|health score|money health)/.test(q))return "health";
+    if(/(compare|comparison|versus|vs\.?|difference).*(month|spend|expense)|this month.*last month|last month.*this month/.test(q))return "month_compare";
+    if(/(last month|previous month|prior month)/.test(q))return "previous_month";
     if(/(forecast|predict|month end|expected spend|estimate.*expense)/.test(q))return "forecast";
     if(/(budget.*(used|utili|breakdown|status)|how much.*budget|remaining.*budget|budget remaining)/.test(q))return "budget_analysis";
     if(/(over budget|overspend|exceed.*budget|budget.*exceed)/.test(q))return "overspending";
@@ -41,10 +46,12 @@
     if(/(credit score|cibil|improve.*score)/.test(q))return "credit_score";
     if(/(debit card|credit card|difference between)/.test(q))return "card_difference";
     if(/(interest|compound|inflation|emergency fund|50.?30.?20|needs and wants)/.test(q))return "learn";
-    if(/(why|explain that|tell me more|how can i reduce it|what about it)/.test(q))return lastIntent;
+    if(/(why|explain that|tell me more|how can i reduce it|what about it|what about that|and last month|then what)/.test(q))return lastIntent;
     return "help";
   }
-  function reply(question, financeData){
+  function reply(question, financeData, conversation=[]){
+    const priorUser=[...(Array.isArray(conversation)?conversation:[])].reverse().find(item=>item&&item.who==="user"&&item.text);
+    if(priorUser){const previousIntent=getIntent(priorUser.text);if(previousIntent!=="help"&&previousIntent!=="greeting")lastIntent=previousIntent;}
     const d=financeData||{},tx=Array.isArray(d.transactions)?d.transactions:[],budgets=Array.isArray(d.budgets)?d.budgets:[];
     const expenses=tx.filter(t=>t.type==="expense"),incomes=tx.filter(t=>t.type==="income");
     const thisExpenses=monthItems(expenses),thisIncomes=monthItems(incomes);
@@ -54,7 +61,12 @@
     expenses.forEach(t=>{const name=String(t.category||"Other"),key=name.toLowerCase();categoryMap[key]??={name,amount:0,count:0};categoryMap[key].amount+=Number(t.amount)||0;categoryMap[key].count++;});
     const categories=Object.values(categoryMap).sort((a,b)=>b.amount-a.amount);
     const over=budgets.filter(b=>Number(b.spent)>Number(b.limit));
-    const q=clean(question),intent=getIntent(question);
+    const q=clean(question);
+    let intent=getIntent(question);
+    if(/(last month|previous month|prior month)/.test(q)&&intent!=="month_compare")intent="previous_month";
+    const matchedCategory=categories.find(c=>q.includes(clean(c.name))||q.includes(clean(c.name.replace(/&/g,"and"))));
+    if(matchedCategory&&/(why|high|much|spend|spent|expense|reduce|category)/.test(q))intent="category_analysis";
+    if(/(how can i reduce it|how do i reduce it|reduce that|cut it down|why is it high|why so much)/.test(q)&&lastCategory)intent="category_analysis";
     const amountMatch=q.match(/(?:₹|rs\.?\s*)([0-9,]+)|\b([0-9,]+)\s*(?:rupees|rs)\b/);
     const requested=amountMatch?Number((amountMatch[1]||amountMatch[2]).replace(/,/g,"")):0;
     let title="",body="";
@@ -65,6 +77,30 @@
         title="Your FINOVA money snapshot";body="All recorded income: <b>"+money(totalIncome)+"</b><br>All recorded expenses: <b>"+money(totalExpense)+"</b><br>Recorded cash-flow difference: <b>"+money(balance)+"</b><br>This month's income: <b>"+money(monthIncome)+"</b><br>This month's expenses: <b>"+money(monthExpense)+"</b>. These totals include only transactions currently loaded in FINOVA.";break;
       case "expenses":
         title="Your recorded expenses";body="All loaded expense transactions total <b>"+money(totalExpense)+"</b> across "+expenses.length+" transaction(s). This month: <b>"+money(monthExpense)+"</b> across "+thisExpenses.length+" transaction(s).";break;
+      case "previous_month":{
+        const previous=monthItems(expenses,-1),previousTotal=sum(previous);
+        title="Your expenses last month ("+monthLabel(-1)+")";
+        body="You recorded <b>"+money(previousTotal)+"</b> in expenses across "+previous.length+" transaction(s). "+(previous.length?"Your largest category was <b>"+escapeHtml(Object.entries(previous.reduce((a,t)=>{const k=t.category||"Other";a[k]=(a[k]||0)+(Number(t.amount)||0);return a;},{})).sort((a,b)=>b[1]-a[1])[0][0])+"</b>.":"No expense transactions were recorded in that month.");
+        break;
+      }
+      case "month_compare":{
+        const prev=monthSum(expenses,-1),diff=monthExpense-prev,percent=prev?Math.abs(diff)/prev*100:null;
+        title="This month vs last month";
+        body="<b>"+monthLabel(0)+":</b> "+money(monthExpense)+" ("+thisExpenses.length+" transactions)<br><b>"+monthLabel(-1)+":</b> "+money(prev)+" ("+monthItems(expenses,-1).length+" transactions)<br>"+(diff>0?"Spending is up by ":diff<0?"Spending is down by ":"Spending is unchanged at ")+(diff===0?money(monthExpense):money(Math.abs(diff)))+(percent===null?"":" ("+percent.toFixed(1)+"%)")+". "+(prev===0?"There is no previous-month expense baseline for a percentage comparison.":"This is based only on transactions recorded in FINOVA.");
+        break;
+      }
+      case "category_analysis":{
+        const category=matchedCategory||categories.find(c=>c.name.toLowerCase()===lastCategory.toLowerCase());
+        if(!category){title="Category analysis";body="Tell me the category name, such as Food & dining or Transport, and I'll analyse its recorded transactions.";break;}
+        lastCategory=category.name;
+        const current=monthItems(expenses).filter(t=>(t.category||"Other").toLowerCase()===category.name.toLowerCase());
+        const previous=monthItems(expenses,-1).filter(t=>(t.category||"Other").toLowerCase()===category.name.toLowerCase());
+        const total=sum(expenses.filter(t=>(t.category||"Other").toLowerCase()===category.name.toLowerCase()));
+        const currentTotal=sum(current),previousTotal=sum(previous),share=monthExpense?currentTotal/monthExpense*100:0;
+        title=escapeHtml(category.name)+" spending analysis";
+        body="All-time recorded: <b>"+money(total)+"</b><br>This month: <b>"+money(currentTotal)+"</b> across "+current.length+" transaction(s)<br>Last month: <b>"+money(previousTotal)+"</b> across "+previous.length+" transaction(s)<br>"+(monthExpense?"This category accounts for "+share.toFixed(1)+"% of this month's expenses. ":"No expenses are recorded this month. ")+"To reduce it, review the individual transactions, separate essential purchases from optional ones, then set a realistic weekly cap. I won't assume a purchase was unnecessary.";
+        break;
+      }
       case "income":
         title="Your recorded income";body="All loaded income transactions total <b>"+money(totalIncome)+"</b>. This month you recorded <b>"+money(monthIncome)+"</b> from "+thisIncomes.length+" transaction(s).";break;
       case "top_category":
@@ -119,7 +155,8 @@
         body="Try asking:<br>• <b>What is my balance?</b><br>• <b>How much did I spend this month?</b><br>• <b>Where does most of my money go?</b><br>• <b>Show my budget status.</b><br>• <b>How is my savings goal progressing?</b><br>• <b>Explain compound interest.</b><br><br>I analyse the data recorded in your FINOVA account. I don't connect to banks or provide live offers.";
     }
     if(intent!=="help")lastIntent=intent;
+    if(matchedCategory)lastCategory=matchedCategory.name;
     return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V4 · FREE LOCAL FINANCIAL ASSISTANT</span>";
   }
-  window.FINOVA_BRAIN={reply,getIntent,version:"4.0.0"};
+  window.FINOVA_BRAIN={reply,getIntent,version:"5.0.0"};
 })();
