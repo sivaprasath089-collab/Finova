@@ -10,7 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="style.css?v=finova-profile-20261217">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
+  <link rel="stylesheet" href="style.css?v=finova-profile-global-address-20261217">
 </head>
 <body>
   <section class="auth-gate" id="authGate" hidden><div class="auth-card"><div class="auth-brand"><span class="auth-brand-mark">F</span> FINOVA<span style="color:#c9a45e">.</span></div><div class="eyebrow">YOUR WEALTH. YOUR WAY.</div><h1 id="authModeLabel">Welcome back</h1><p>Sign in to securely access your personal finance workspace.</p><form id="authForm"><label class="auth-field">Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label class="auth-field">Password<span class="password-control"><input id="authPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"><button class="password-visibility" type="button" data-password-target="authPassword" aria-label="Show password">Show</button></span></label><label class="auth-field" id="confirmField" hidden>Confirm password<span class="password-control"><input id="authPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password"><button class="password-visibility" type="button" data-password-target="authPasswordConfirm" aria-label="Show confirm password">Show</button></span></label><button class="auth-submit" id="authSubmit" type="submit">Sign in</button></form><button class="auth-toggle" id="forgotPassword" type="button">Forgot password?</button><button class="auth-toggle" id="authToggle" type="button">New to FINOVA? Create an account</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-security">Protected by Supabase authentication. Your finance records are private to your account. Never share OTPs, passwords, card numbers or CVV.</div></div></section>
@@ -188,24 +189,38 @@
   </dialog>
   <dialog class="exit-dialog" id="exitDialog" aria-labelledby="exitTitle"><div class="exit-dialog-content"><span class="eyebrow">FINOVA SESSION</span><h2 id="exitTitle">Do you want to exit?</h2><p>Your saved account data will remain safe. You can choose to stay in FINOVA or exit this app window.</p><div class="exit-dialog-actions"><button type="button" class="cancel-button" id="skipExit">Skip</button><button type="button" class="exit-confirm-button" id="confirmExit">Exit</button></div><p class="exit-dialog-note" id="exitNote" role="status" aria-live="polite"></p></div></dialog>
   <dialog class="transaction-dialog profile-dialog" id="profileDialog" aria-labelledby="profileDialogTitle">
- <div class="dialog-heading"><div><span class="eyebrow">YOUR ACCOUNT</span><h2 id="profileDialogTitle">Personal profile</h2><p class="profile-intro">Keep your details up to date. Your preferred name appears around FINOVA.</p></div><button class="dialog-close" id="profileClose" type="button" aria-label="Close profile">×</button></div>
+ <div class="dialog-heading"><div><span class="eyebrow">YOUR ACCOUNT</span><h2 id="profileDialogTitle">Complete your profile</h2><p class="profile-intro">Add your personal and contact details. Your preferred name appears around FINOVA.</p></div><button class="dialog-close" id="profileClose" type="button" aria-label="Close profile">×</button></div>
  <form id="profileForm">
-  <label class="field-label" for="profileFullName">Full name</label><input class="form-field" id="profileFullName" name="fullName" maxlength="80" autocomplete="name" required placeholder="e.g. Sivaprasath">
-  <label class="field-label" for="profileDisplayName">Preferred name <span class="profile-hint">(shown in FINOVA)</span></label><input class="form-field" id="profileDisplayName" name="displayName" maxlength="30" autocomplete="nickname" required placeholder="e.g. Siva">
-  <div class="form-row"><div><label class="field-label" for="profileAge">Age</label><input class="form-field" id="profileAge" name="age" type="number" min="13" max="120" inputmode="numeric" placeholder="Age"></div><div><label class="field-label" for="profileMobile">Mobile number</label><input class="form-field" id="profileMobile" name="mobile" type="tel" maxlength="20" autocomplete="tel" placeholder="+91..."></div></div>
-  <label class="field-label" for="profileEmail">Email address</label><input class="form-field" id="profileEmail" name="email" type="email" readonly aria-describedby="profileEmailNote"><small id="profileEmailNote" class="profile-hint">Your sign-in email is managed by account authentication.</small>
-  <label class="field-label" for="profileAddress">Address</label><textarea class="form-field profile-address" id="profileAddress" name="address" maxlength="300" autocomplete="street-address" rows="3" placeholder="Enter your address"></textarea>
+  <section class="profile-section"><h3>Personal information</h3><p>Tell us how to identify and address you.</p>
+   <div class="profile-grid"><div class="profile-field"><label class="field-label" for="profileFullName">Full legal name <span>*</span></label><input class="form-field" id="profileFullName" name="fullName" maxlength="80" autocomplete="name" required placeholder="e.g. Sivaprasath"></div>
+   <div class="profile-field"><label class="field-label" for="profileDisplayName">Preferred name <span>*</span></label><input class="form-field" id="profileDisplayName" name="displayName" maxlength="30" autocomplete="nickname" required placeholder="e.g. Siva"></div>
+   <div class="profile-field"><label class="field-label" for="profileAge">Age</label><input class="form-field" id="profileAge" name="age" type="number" min="13" max="120" inputmode="numeric" placeholder="Your age"></div>
+   <div class="profile-field"><label class="field-label" for="profileEmail">Email address</label><input class="form-field" id="profileEmail" name="email" type="email" readonly aria-describedby="profileEmailNote"><small id="profileEmailNote" class="profile-hint">Your registered sign-in email.</small></div></div>
+  </section>
+  <section class="profile-section"><h3>Contact information</h3><p>Select your country code, then enter your mobile number.</p>
+   <div class="profile-field"><label class="field-label" for="profileMobile">Mobile number <span>*</span></label><input class="form-field" id="profileMobile" name="mobile" type="tel" autocomplete="tel" inputmode="tel" required placeholder="Enter mobile number"><small class="profile-hint">Choose your country from the flag selector. We validate international number formats.</small><small class="profile-error" id="profileMobileError" aria-live="polite"></small></div>
+  </section>
+  <section class="profile-section"><h3>Address details</h3><p>Enter your current residential or mailing address.</p>
+   <div class="profile-field"><label class="field-label" for="profileAddressLine1">Address line 1 <span>*</span></label><input class="form-field" id="profileAddressLine1" name="addressLine1" maxlength="120" autocomplete="address-line1" required placeholder="House / flat number, street name"></div>
+   <div class="profile-field"><label class="field-label" for="profileAddressLine2">Address line 2</label><input class="form-field" id="profileAddressLine2" name="addressLine2" maxlength="120" autocomplete="address-line2" placeholder="Apartment, area, landmark (optional)"></div>
+   <div class="profile-grid"><div class="profile-field"><label class="field-label" for="profileCity">City <span>*</span></label><input class="form-field" id="profileCity" name="city" maxlength="80" autocomplete="address-level2" required placeholder="City"></div>
+   <div class="profile-field"><label class="field-label" for="profileDistrict">District / County</label><input class="form-field" id="profileDistrict" name="district" maxlength="80" autocomplete="address-level3" placeholder="District or county"></div>
+   <div class="profile-field"><label class="field-label" for="profileState">State / Province / Region <span>*</span></label><input class="form-field" id="profileState" name="state" maxlength="80" autocomplete="address-level1" required placeholder="State or province"></div>
+   <div class="profile-field"><label class="field-label" for="profilePostalCode">PIN / Postal code <span>*</span></label><input class="form-field" id="profilePostalCode" name="postalCode" maxlength="20" autocomplete="postal-code" required placeholder="Postal code"></div>
+   <div class="profile-field profile-country-field"><label class="field-label" for="profileCountry">Country <span>*</span></label><select class="form-field" id="profileCountry" name="country" autocomplete="country-name" required><option value="">Select country</option></select></div></div>
+  </section>
   <div class="profile-password-row"><div><strong>Password</strong><span>For security, passwords aren't stored in profile details.</span></div><button class="cancel-button" id="profilePasswordReset" type="button">Send reset link</button></div>
   <div class="dialog-actions"><button class="cancel-button" id="profileCancel" type="button">Cancel</button><button class="primary-button" id="profileSave" type="submit">Save profile</button></div>
   <p class="profile-status" id="profileStatus" role="status" aria-live="polite"></p>
  </form>
 </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=finova-notifications-20261217"></script>
+  <script src="script.js?v=finova-profile-global-address-20261217"></script>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>if(window.supabase && window.FINOVA_CONFIG && window.FINOVA_CONFIG.supabaseUrl && !window.FINOVA_CONFIG.supabaseUrl.includes("YOUR_PROJECT_REF")) window.finovaSupabase=window.supabase.createClient(window.FINOVA_CONFIG.supabaseUrl,window.FINOVA_CONFIG.supabaseAnonKey);</script>
-  <script src="auth.js?v=finova-profile-20261217b"></script>
+  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
+  <script src="auth.js?v=finova-profile-global-address-20261217"></script>
   <script src="exit.js"></script>
 </body>
 </html>
