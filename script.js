@@ -343,7 +343,7 @@ render();
   const launcher=document.getElementById("chatLauncher"),panel=document.getElementById("chatPanel"),close=document.getElementById("chatClose");
   const clear=document.getElementById("chatClear"),form=document.getElementById("chatForm"),input=document.getElementById("chatInput"),messages=document.getElementById("chatMessages");
   if(!launcher||!panel||!form||!input||!messages)return;
-  let brainPromise=null,historyKey="finova-chat-history:guest",history=[],historyReady=false;
+  let brainPromise=null,historyKey="finova-chat-history:guest",history=[],historyPromise=null;
   const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   function loadBrain(){
     if(window.FINOVA_BRAIN)return Promise.resolve();
@@ -368,22 +368,24 @@ render();
     row.append(avatar,bubble);messages.append(row);messages.scrollTop=messages.scrollHeight;
     if(persist){history.push({who,text:bubble.textContent||text});history=history.slice(-40);saveHistory();}
   }
-  async function prepareHistory(){
-    if(historyReady)return;
-    historyReady=true;
-    try{
-      const userResult=window.finovaSupabase?await window.finovaSupabase.auth.getUser():null;
-      const userId=userResult?.data?.user?.id;
-      historyKey="finova-chat-history:"+(userId||"guest");
-      const stored=JSON.parse(localStorage.getItem(historyKey)||"[]");
-      if(Array.isArray(stored)){
-        history=stored.filter(item=>item&&["user","bot"].includes(item.who)&&typeof item.text==="string").slice(-40);
-        if(history.length){
-          messages.replaceChildren();
-          history.forEach(item=>addMessage(item.text,item.who,"",false));
+  function prepareHistory(){
+    if(historyPromise)return historyPromise;
+    historyPromise=(async()=>{
+      try{
+        const userResult=window.finovaSupabase?await window.finovaSupabase.auth.getUser():null;
+        const userId=userResult?.data?.user?.id;
+        historyKey="finova-chat-history:"+(userId||"guest");
+        const stored=JSON.parse(localStorage.getItem(historyKey)||"[]");
+        if(Array.isArray(stored)){
+          history=stored.filter(item=>item&&["user","bot"].includes(item.who)&&typeof item.text==="string").slice(-40);
+          if(history.length){
+            messages.replaceChildren();
+            history.forEach(item=>addMessage(item.text,item.who,"",false));
+          }
         }
-      }
-    }catch(error){history=[];}
+      }catch(error){history=[];}
+    })();
+    return historyPromise;
   }
   function open(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");prepareHistory();loadBrain().catch(()=>{});input.focus();}
   function shut(){panel.classList.remove("open");panel.setAttribute("aria-hidden","true");}
@@ -396,11 +398,12 @@ render();
   });
   async function send(text){
     const clean=String(text||"").trim();if(!clean)return;
+    await prepareHistory();
     addMessage(clean,"user");input.value="";
     const sendButton=form.querySelector('button[type="submit"]');sendButton.disabled=true;
     const typing=document.createElement("div");typing.className="chat-typing";typing.textContent="FINOVA is checking your account data…";messages.append(typing);messages.scrollTop=messages.scrollHeight;
     try{
-      await prepareHistory();await loadBrain();
+      await loadBrain();
       const response=window.FINOVA_BRAIN.reply(clean,data);
       typing.remove();addMessage("","bot",response);
     }catch(error){
