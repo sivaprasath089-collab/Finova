@@ -1,4 +1,4 @@
-/* FINOVA BRAIN v5 — free, local, explainable finance assistant.
+/* FINOVA BRAIN v7 — free, local, explainable finance assistant.
    No paid API, no external AI service, and no fabricated live bank data. */
 (() => {
   "use strict";
@@ -33,6 +33,7 @@
     if(/(last month|previous month|prior month)/.test(q))return "previous_month";
     if(/\b(?:last|latest|most recent)\s+(?:recorded\s+)?(?:expense|spend|spending|purchase|transaction)\b|\b(?:most recent|latest)\s+(?:recorded\s+)?expense\b/.test(q))return "latest_expense";
     if(/(forecast|predict|month end|expected spend|estimate.*expense)/.test(q))return "forecast";
+    if(/\b(loan|loans|emi|apr|interest rate|floating rate|fixed rate|bank account|fixed deposit|recurring deposit|overdraft|debt|banks? in india|banking in india)\b|financial management|money management|manage.*(money|debt|finance)|pay off.*(loan|debt)/.test(q))return "banking_guide";
     if(/(budget.*(used|utili|breakdown|status)|how much.*budget|remaining.*budget|budget remaining)/.test(q))return "budget_analysis";
     if(/(over budget|overspend|exceed.*budget|budget.*exceed)/.test(q))return "overspending";
     if(/(biggest|largest|highest|most).*(spend|expense|category)|where.*money.*(go|going)|spend.*most/.test(q))return "top_category";
@@ -95,12 +96,14 @@
     let title="",body="";
     switch(intent){
       case "greeting":
-        title="Hello! Welcome to FINOVA.";body="It's lovely to help. I can explain the income, expenses, budgets, savings goals and spending patterns you've recorded in FINOVA. Please feel free to ask your question in your own words.";break;
+        title="👋 Hi, welcome to FINOVA!";
+        body="I can help you understand your recorded income, spending, budgets and savings goals, or explain everyday money topics like loans and interest. What would you like to figure out today? 😊";
+        break;
       case "summary":
-        title="Your FINOVA money snapshot";body="All recorded income: <b>"+money(totalIncome)+"</b><br>All recorded expenses: <b>"+money(totalExpense)+"</b><br>Recorded cash-flow difference: <b>"+money(balance)+"</b><br>This month's income: <b>"+money(monthIncome)+"</b><br>This month's expenses: <b>"+money(monthExpense)+"</b>. These totals include only transactions currently loaded in FINOVA.";break;
+        title="💼 Your FINOVA money snapshot";body="All recorded income: <b>"+money(totalIncome)+"</b><br>All recorded expenses: <b>"+money(totalExpense)+"</b><br>Recorded cash-flow difference: <b>"+money(balance)+"</b><br>This month's income: <b>"+money(monthIncome)+"</b><br>This month's expenses: <b>"+money(monthExpense)+"</b>. These totals include only transactions currently loaded in FINOVA.";break;
       case "latest_expense":{
         const latest=expenses.slice().sort((a,b)=>(dateOf(b)?.getTime()||0)-(dateOf(a)?.getTime()||0))[0];
-        title="Your latest recorded expense";
+        title="🧾 Your latest recorded expense";
         if(latest){
           const latestDate=dateOf(latest);
           const dateLabel=latestDate?latestDate.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):(latest.date||"Date unavailable");
@@ -108,8 +111,30 @@
         }else body="No expense transactions are currently loaded in FINOVA.";
         break;
       }
+      case "banking_guide":{
+        title="🏦 Banking and borrowing in India";
+        const hasLoan=/loan|emi|borrow|lender|credit/.test(q);
+        const hasRate=/interest|apr|fixed rate|floating rate/.test(q);
+        const hasDeposit=/deposit|fixed deposit|recurring deposit|fd|savings account/.test(q);
+        const hasDebt=/debt|manage|repay|pay off/.test(q);
+        if(/banks? in india|banking in india/.test(q)&&!hasLoan&&!hasRate&&!hasDeposit&&!hasDebt){
+          body="India has a wide range of banks and financial institutions, and products and eligibility differ. I can help compare what to check, but I don't have a live directory or current offers. For a specific bank, use its official website and confirm its regulatory status on the RBI website.";
+        }else if(hasDeposit&&!hasLoan){
+          body="For a savings account, fixed deposit (FD) or recurring deposit (RD), compare the current rate, tenure, access to your money, minimum balance and early-withdrawal rules. Rates and terms vary by bank and product, so check the bank's current official rate card and deposit terms. <a href='https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12825' target='_blank' rel='noopener noreferrer'>RBI deposit interest-rate directions ↗</a>";
+        }else if(hasDebt&&!hasLoan){
+          body="A calm way to organise debt: list each balance, interest rate, minimum payment and due date; keep every minimum payment current; then direct any extra amount toward the highest-rate balance while keeping a workable cash buffer. Check fees before consolidating or prepaying, and contact the lender early if a payment may be missed. I can help make a plan if you share the balances and rates—only if you're comfortable.";
+        }else if(hasRate){
+          body="For a loan, compare the <b>APR</b> and total repayment, not just the advertised interest rate. The RBI Key Facts Statement (KFS) explains key loan terms and APR, including applicable charges. A fixed rate is intended to stay fixed under the agreement; a floating rate can reset with its benchmark and affect the EMI or loan tenure. Check reset terms, fees and the repayment schedule in your KFS. <a href='https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12663&Mode=' target='_blank' rel='noopener noreferrer'>RBI KFS guidance ↗</a> · <a href='https://www.rbi.org.in/commonman/Upload/English/FAQs/PDFs/FAQRFIR10012025.pdf' target='_blank' rel='noopener noreferrer'>RBI floating-rate loan FAQ ↗</a>";
+        }else if(hasLoan){
+          body="Common borrowing needs include home, education, vehicle, personal and business loans. Before choosing one, compare eligibility, APR, total repayment, EMI, tenure, processing and late fees, prepayment rules, and whether the rate is fixed or floating. Ask the lender for the Key Facts Statement (KFS) and repayment schedule. I don't have live offers or your bank's loan terms, so I won't guess a rate. <a href='https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12663&Mode=' target='_blank' rel='noopener noreferrer'>RBI KFS guidance ↗</a>";
+        }else{
+          body="A helpful first step is to organise monthly essentials, debt payments, savings and flexible spending. If you're comparing a loan, deposit or account, tell me which type and I can walk through the terms to check. I don't have live bank rates or offers.";
+        }
+        body+="<br><br>Want help comparing two offers? Share the figures from their official terms and I'll explain the trade-offs. 🙂";
+        break;
+      }
       case "expenses":
-        title="Your recorded expenses";body="All loaded expense transactions total <b>"+money(totalExpense)+"</b> across "+expenses.length+" transaction(s). This month: <b>"+money(monthExpense)+"</b> across "+thisExpenses.length+" transaction(s).";break;
+        title="📊 Your recorded expenses";body="All loaded expense transactions total <b>"+money(totalExpense)+"</b> across "+expenses.length+" transaction(s). This month: <b>"+money(monthExpense)+"</b> across "+thisExpenses.length+" transaction(s).";break;
       case "previous_month":{
         const previous=monthItems(expenses,-1);
         if(lastCategory){
@@ -205,7 +230,7 @@
     }
     if(intent!=="help")lastIntent=intent;
     if(matchedCategory)lastCategory=matchedCategory.name;
-    return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V6 · FREE LOCAL FINANCIAL ASSISTANT</span>";
+    return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V7 · FRIENDLY PERSONAL FINANCE GUIDE</span>";
   }
-  window.FINOVA_BRAIN={reply,getIntent,version:"6.0.0"};
+  window.FINOVA_BRAIN={reply,getIntent,version:"7.0.0"};
 })();
