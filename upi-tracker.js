@@ -291,7 +291,14 @@
       /(?:UPI|VPA)\s*[\/:\-]\s*(?:DR|CR|P2A|P2P)?\s*[\/:\-]\s*[A-Z0-9]{4,}\s*[\/:\-]\s*([^\/|]+)/i
     ];
     let person="";
-    for(const pattern of patterns){const match=raw.match(pattern);if(match&&match[1]){person=match[1].trim();break;}}
+    // First handle the exact narration format displayed in FINOVA transaction history.
+    // This deliberately stops only at known reference/metadata markers, preserving multi-word names.
+    const directPaid=raw.match(/\\bpaid\\s+to\\s*:?\\s*(.+?)(?=\\s+(?:UPI\\s+(?:txn|transaction|ref|reference)|txn\\s*id|transaction\\s*id|RRN|UTR|note\\s*:|remarks?\\s*:|₹|INR\\b)|$)/i);
+    const directReceived=raw.match(/\\b(?:received|credited)\\s+from\\s*:?\\s*(.+?)(?=\\s+(?:UPI\\s+(?:txn|transaction|ref|reference)|txn\\s*id|transaction\\s*id|RRN|UTR|note\\s*:|remarks?\\s*:|₹|INR\\b)|$)/i);
+    if(direction==="income"&&directReceived)person=directReceived[1].trim();
+    else if(directPaid)person=directPaid[1].trim();
+    else if(directReceived)person=directReceived[1].trim();
+    if(!person){for(const pattern of patterns){const match=raw.match(pattern);if(match&&match[1]){person=match[1].trim();break;}}}
     if(!person){
       const vpa=raw.match(/([A-Z0-9._-]{2,})@(?:ok|ybl|ibl|axl|paytm|apl|sbi|hdfc|icici|oksbi)\b/i);
       if(vpa)person=vpa[1].replace(/[._-]+/g," ").trim();
