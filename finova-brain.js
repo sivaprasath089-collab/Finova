@@ -51,7 +51,15 @@
   }
   function reply(question, financeData, conversation=[]){
     const priorUser=[...(Array.isArray(conversation)?conversation:[])].reverse().find(item=>item&&item.who==="user"&&item.text);
-    if(priorUser){const previousIntent=getIntent(priorUser.text);if(previousIntent!=="help"&&previousIntent!=="greeting")lastIntent=previousIntent;}
+    if(priorUser){
+      const previousIntent=getIntent(priorUser.text);
+      if(previousIntent!=="help"&&previousIntent!=="greeting")lastIntent=previousIntent;
+      const previousText=clean(priorUser.text);
+      if(/(why|high|much|spend|spent|expense|reduce|category)/.test(previousText)){
+        const remembered=(Array.isArray(financeData?.transactions)?financeData.transactions:[]).map(t=>String(t.category||"Other")).find(name=>previousText.includes(clean(name)));
+        if(remembered){lastCategory=remembered;lastIntent="category_analysis";}
+      }
+    }
     const d=financeData||{},tx=Array.isArray(d.transactions)?d.transactions:[],budgets=Array.isArray(d.budgets)?d.budgets:[];
     const expenses=tx.filter(t=>t.type==="expense"),incomes=tx.filter(t=>t.type==="income");
     const thisExpenses=monthItems(expenses),thisIncomes=monthItems(incomes);
@@ -104,6 +112,7 @@
       case "income":
         title="Your recorded income";body="All loaded income transactions total <b>"+money(totalIncome)+"</b>. This month you recorded <b>"+money(monthIncome)+"</b> from "+thisIncomes.length+" transaction(s).";break;
       case "top_category":
+        if(categories.length)lastCategory=categories[0].name;
         title="Where most of your money goes";body=categories.length?"Your largest recorded expense category is <b>"+escapeHtml(categories[0].name)+"</b>: <b>"+money(categories[0].amount)+"</b> across "+categories[0].count+" transaction(s).":"There are no expense transactions loaded yet, so I can't identify a top category.";break;
       case "category_breakdown":
         title="Expense breakdown by category";body=categories.length?categories.map(c=>"<b>"+escapeHtml(c.name)+"</b>: "+money(c.amount)+" ("+c.count+" transaction(s))").join("<br>"):"No expense records are loaded yet.";break;
