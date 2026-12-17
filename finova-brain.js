@@ -118,7 +118,7 @@
         const hasDeposit=/deposit|fixed deposit|recurring deposit|fd|savings account/.test(q);
         const hasDebt=/debt|manage|repay|pay off/.test(q);
         if(/banks? in india|banking in india/.test(q)&&!hasLoan&&!hasRate&&!hasDeposit&&!hasDebt){
-          body="India has a wide range of banks and financial institutions, and products and eligibility differ. I can help compare what to check, but I don't have a live directory or current offers. For a specific bank, use its official website and confirm its regulatory status on the RBI website.";
+          body="India has public-sector, private-sector, small-finance, payments, regional-rural and cooperative banks. Their services and eligibility differ, and bank lists can change. Use the <a href='https://www.rbi.org.in/commonman/english/Scripts/BanksInIndia.aspx' target='_blank' rel='noopener noreferrer'>RBI directory of banks in India ↗</a> for the current list. I can help compare account or loan terms, but I don't have live rates or offers.";
         }else if(hasDeposit&&!hasLoan){
           body="For a savings account, fixed deposit (FD) or recurring deposit (RD), compare the current rate, tenure, access to your money, minimum balance and early-withdrawal rules. Rates and terms vary by bank and product, so check the bank's current official rate card and deposit terms. <a href='https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12825' target='_blank' rel='noopener noreferrer'>RBI deposit interest-rate directions ↗</a>";
         }else if(hasDebt&&!hasLoan){
