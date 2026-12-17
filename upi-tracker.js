@@ -316,32 +316,32 @@
     const raw=String(description||"").replace(/[\r\n\t]+/g," ").replace(/\s+/g," ").trim();
     if(!raw)return null;
     const direction=type==="income"?"income":"expense";
-    const stop="(?=\\s+(?:UPI\\s+(?:txn|transaction|ref|reference)|txn\\s*id|transaction\\s*id|RRN|UTR|note\\s*:|remarks?\\s*:|₹|INR\\b)|\\s+[A-Z0-9]{10,}\\b|$)";
-    const directPaid=raw.match(/\b(?:paid|payment|sent|transferred|debited)\s+to\s*:?\s*(.+?)(?=s+(?:UPIs+(?:txn|transaction|ref|reference)|txns*id|transactions*id|RRN|UTR|notes*:|remarks?s*:|₹|INR)|$)/i);
-    const directReceived=raw.match(/(?:received|credited)s+froms*:?s*(.+?)(?=s+(?:UPIs+(?:txn|transaction|ref|reference)|txns*id|transactions*id|RRN|UTR|notes*:|remarks?s*:|₹|INR)|$)/i);
+    const directPaid=raw.match(/\b(?:paid|payment|sent|transferred|debited)\s+to\s*:?\s*(.+?)(?=\s+(?:UPI\s+(?:txn|transaction|ref|reference)|txn\s*id|transaction\s*id|RRN|UTR|note\s*:|remarks?\s*:|₹|INR\b)|$)/i);
+    const directReceived=raw.match(/\b(?:received|credited)\s+from\s*:?\s*(.+?)(?=\s+(?:UPI\s+(?:txn|transaction|ref|reference)|txn\s*id|transaction\s*id|RRN|UTR|note\s*:|remarks?\s*:|₹|INR\b)|$)/i);
     let person="";
     if(direction==="income"&&directReceived)person=directReceived[1].trim();
     else if(directPaid)person=directPaid[1].trim();
     else if(directReceived)person=directReceived[1].trim();
     if(!person){
+      const stop="(?=\\s+(?:UPI\\s+(?:txn|transaction|ref|reference)|txn\\s*id|transaction\\s*id|RRN|UTR|note\\s*:|remarks?\\s*:|₹|INR\\b)|\\s+[A-Z0-9]{10,}\\b|$)";
       const patterns=[
-        new RegExp("\b(?:paid|payment|sent|transferred|debited)\s+to\s+(.+?)"+stop,"i"),
-        new RegExp("\b(?:received|credited)\s+from\s+(.+?)"+stop,"i"),
-        new RegExp("\b(?:to|payee)\s*[:\-]\s*(.+?)"+stop,"i")
+        new RegExp("\\b(?:paid|payment|sent|transferred|debited)\\s+to\\s+(.+?)"+stop,"i"),
+        new RegExp("\\b(?:received|credited)\\s+from\\s+(.+?)"+stop,"i"),
+        new RegExp("\\b(?:to|payee)\\s*[:\\-]\\s*(.+?)"+stop,"i")
       ];
       for(const pattern of patterns){const match=raw.match(pattern);if(match&&match[1]){person=match[1].trim();break;}}
     }
     if(!person){
-      const vpa=raw.match(/([A-Z0-9._-]{2,})@(?:ok|ybl|ibl|axl|paytm|apl|sbi|hdfc|icici|oksbi)/i);
+      const vpa=raw.match(/([A-Z0-9._-]{2,})@(?:ok|ybl|ibl|axl|paytm|apl|sbi|hdfc|icici|oksbi)\b/i);
       if(vpa)person=vpa[1].replace(/[._-]+/g," ").trim();
     }
     person=person
-      .replace(/(?:UPI|VPA)s*(?:TXN|TRANSACTION|REF|REFERENCE|ID).*$/i,"")
-      .replace(/(?:RRN|UTR|NOTE|REMARKS?)s*[:#-].*$/i,"")
-      .replace(/s+(?:via|using)s+(?:Navis+)?(?:UPI|GPay|Googles*Pay|PhonePe|Paytm).*$/i,"")
-      .replace(/s+(?:States+Banks+ofs+India|HDFCs+Bank|ICICIs+Bank|Axiss+Bank).*$/i,"")
-      .replace(/s+[–—-]s*d{6,}.*$/,"")
-      .replace(/^[*:-| ]+|[*:-| ]+$/g,"").trim();
+      .replace(/\b(?:UPI|VPA)\s*(?:TXN|TRANSACTION|REF|REFERENCE|ID)\b.*$/i,"")
+      .replace(/\b(?:RRN|UTR|NOTE|REMARKS?)\s*[:#-].*$/i,"")
+      .replace(/\s+(?:via|using)\s+(?:Navi\s+)?(?:UPI|GPay|Google\s*Pay|PhonePe|Paytm).*$/i,"")
+      .replace(/\s+(?:State\s+Bank\s+of\s+India|HDFC\s+Bank|ICICI\s+Bank|Axis\s+Bank).*$/i,"")
+      .replace(/\s+[–—-]\s*\d{6,}.*$/,"")
+      .replace(/^[*:\-| ]+|[*:\-| ]+$/g,"").trim();
     if(!person||/^(UPI|VPA|PAYMENT|TRANSFER|DEBIT|CREDIT|DR|CR)$/i.test(person))person="";
     return {person:person.slice(0,90),direction};
   }
