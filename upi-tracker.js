@@ -316,7 +316,7 @@
     const raw=String(description||"").replace(/[\r\n\t]+/g," ").replace(/\s+/g," ").trim();
     if(!raw)return null;
     const direction=type==="income"?"income":"expense";
-    const stop="(?=\\s+(?:UPI\\s+(?:txn|transaction|ref|reference)|txn\\s*id|transaction\\s*id|RRN|UTR|note\\s*:|remarks?\\s*:|₹|INR\\b)|\\s+[A-Z0-9]{10,}\\b|$)";
+    const stop="(?=\s+(?:UPI\s+(?:txn|transaction|ref|reference)|txn\s*id|transaction\s*id|RRN|UTR|note\s*:|remarks?\s*:|₹|INR\b)|\\s+[A-Z0-9]{10,}\\b|$)";
     const patterns=[
       new RegExp("\\b(?:paid|payment|sent|transferred|debited)\\s+to\\s+(.+?)"+stop,"i"),
       new RegExp("\\b(?:received|credited)\\s+from\\s+(.+?)"+stop,"i"),
@@ -326,8 +326,8 @@
     let person="";
     // First handle the exact narration format displayed in FINOVA transaction history.
     // This deliberately stops only at known reference/metadata markers, preserving multi-word names.
-    const directPaid=raw.match(/\\bpaid\\s+to\\s*:?\\s*(.+?)(?=\\s+(?:UPI\\s+(?:txn|transaction|ref|reference)|txn\\s*id|transaction\\s*id|RRN|UTR|note\\s*:|remarks?\\s*:|₹|INR\\b)|$)/i);
-    const directReceived=raw.match(/\\b(?:received|credited)\\s+from\\s*:?\\s*(.+?)(?=\\s+(?:UPI\\s+(?:txn|transaction|ref|reference)|txn\\s*id|transaction\\s*id|RRN|UTR|note\\s*:|remarks?\\s*:|₹|INR\\b)|$)/i);
+    const directPaid=raw.match(/\bpaid\s+to\\s*:?\\s*(.+?)(?=\s+(?:UPI\s+(?:txn|transaction|ref|reference)|txn\s*id|transaction\s*id|RRN|UTR|note\s*:|remarks?\s*:|₹|INR\b)|$)/i);
+    const directReceived=raw.match(/\b(?:received|credited)\s+from\\s*:?\\s*(.+?)(?=\s+(?:UPI\s+(?:txn|transaction|ref|reference)|txn\s*id|transaction\s*id|RRN|UTR|note\s*:|remarks?\s*:|₹|INR\b)|$)/i);
     if(direction==="income"&&directReceived)person=directReceived[1].trim();
     else if(directPaid)person=directPaid[1].trim();
     else if(directReceived)person=directReceived[1].trim();
