@@ -99,36 +99,69 @@
   }
   function parsePDFText(text,forcedType) {
     const lines=text.split(/\r?\n/).map(clean).filter(Boolean),out=[];
+    // Navi statement rows are multi-line: date/time, "Paid to"/"Received from",
+    // UPI reference/note, linked bank, then a separate INR amount line.
+    const dateStart=/^(\d{1,2}\s+[A-Za-z]{3,}\s+\d{4})(?:\s+.*)?$/;
+    const blocks=[];let current=null;
+    for(const line of lines){
+      const dm=line.match(dateStart);
+      if(dm){if(current)blocks.push(current);current={date:dm[1],lines:[]};continue;}
+      if(current)current.lines.push(line);
+    }
+    if(current)blocks.push(current);
+    for(const block of blocks){
+      const ls=block.lines;
+      const partyIndex=ls.findIndex(line=>/^(?:paid\s+to|received\s+from|credited\s+from)\b/i.test(line));
+      if(partyIndex<0)continue;
+      const partyLines=[ls[partyIndex]];
+      for(let i=partyIndex+1;i<ls.length;i++){
+        const line=ls[i];
+        if(/^(?:UPI\s+txn\s*ID|UPI\s+transaction|txn\s*id|transaction\s*id|note\s*:|remarks?\s*:|state\s+bank|HDFC\s+Bank|ICICI\s+Bank|Axis\s+Bank|\-\s*\d{3,}|₹|INR\s*)/i.test(line))break;
+        if(/^(?:paid\s+via|paid\s+super\s+fast|payment\s+for)/i.test(line))break;
+        partyLines.push(line);
+      }
+      const first=partyLines.join(" ").replace(/\s+/g," ").trim();
+      const isIncoming=/^(?:received|credited)\s+from\b/i.test(first);
+      const description=first.replace(/^(?:paid\s+to|received\s+from|credited\s+from)\s*/i,isIncoming?"Received from ":"Paid to ");
+      let amount=0;
+      for(const line of ls){
+        const am=line.match(/(?:₹|INR\s*)\s*([\d,]+(?:\.\d{1,2})?)/i);
+        if(am){amount=amountValue(am[1]);break;}
+      }
+      if(!amount)continue;
+      const inferred=isIncoming?"income":"expense";
+      const type=forcedType==="auto"?inferred:forcedType;
+      const row=makeRow(block.date,description,amount,type,$("upiCategory").value);
+      if(row)out.push(row);
+    }
+    if(out.length)return out;
+
+    // Fallback for bank PDFs where each transaction is presented on one line.
     const dateRe=/^(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2})\s+(.+)$/;
-    // Navi UPI PDF: date + payee + linked bank + INR amount on one row.
     const naviDate=/^(\d{1,2}\s+[A-Za-z]{3,}\s+\d{4})\s+(.+?)\s+(?:₹|INR\s*)\s*([\d,]+(?:\.\d{1,2})?)\s*$/i;
     for(const line of lines){
       const navi=line.match(naviDate);
       if(navi){
         const desc=navi[2].replace(/\s+State Bank of India\s*$/i,"").trim();
-        if(/^(paid to|recharge of|bill payment)/i.test(desc)){
-          const row=makeRow(navi[1],desc,navi[3],"expense",$("upiCategory").value);
-          if(row)out.push(row);
-          continue;
-        }
-        if(/^received from/i.test(desc)){
-          const row=makeRow(navi[1],desc,navi[3],"income",$("upiCategory").value);
+        const inferred=/^(?:received|credited)\s+from/i.test(desc)?"income":"expense";
+        if(/^(?:paid to|received from|credited from|recharge of|bill payment)/i.test(desc)){
+          const row=makeRow(navi[1],desc,navi[3],forcedType==="auto"?inferred:forcedType,$("upiCategory").value);
           if(row)out.push(row);
           continue;
         }
       }
-      
       const m=line.match(dateRe);if(!m)continue;
       const amounts=[...m[2].matchAll(/(?:₹|INR\s*)?\(?-?\d[\d,]*(?:\.\d{1,2})?\)?/g)];
       if(!amounts.length)continue;
       const last=amounts[amounts.length-1],value=amountValue(last[0]);if(!value)continue;
-      const tail=m[2].slice(last.index+last[0].length),hint=(m[2]+" "+tail).toLowerCase();
-      let type=/\b(cr|credit)\b|deposit|received/.test(hint)?"income":/\b(dr|debit)\b|withdraw|paid/.test(hint)?"expense":(/^\s*-/.test(last[0])?"expense":forcedType==="auto"?"":forcedType);
-      if(!type&&forcedType!=="auto")type=forcedType;
+      const hint=m[2].toLowerCase();
+      let inferred=/\b(cr|credit)\b|deposit|received|credited/.test(hint)?"income":/\b(dr|debit)\b|withdraw|paid/.test(hint)?"expense":(/^\s*-/.test(last[0])?"expense":"");
+      const type=forcedType==="auto"?inferred:forcedType;
+      if(!type)continue;
       const desc=m[2].slice(0,last.index).replace(/[|\s-]+$/,"").trim()||"Bank transaction";
       const row=makeRow(m[1],desc,value,type,$("upiCategory").value);if(row)out.push(row);
     }
-    if(!out.length)throw new Error("PDF text was readable, but its transaction table layout wasn't recognised. Try downloading the statement as CSV or Excel.");
+    if(!out.length)throw new Error("PDF text was readable, but its transaction layout wasn't recognised. The statement may need a bank-specific parser or CSV/Excel export.");
     return out;
   }
   async function readScannedPDF(pdf,forcedType) {
@@ -315,32 +348,48 @@
   }
   function analyticsDate(t){const raw=t.occurredAt||t.occurred_at||t.date;const d=raw?new Date(raw):null;return d&&!Number.isNaN(d.getTime())?d:null;}
   function renderUPIAnalytics(){
-    const body=$("upiRecipientRows");if(!body)return;
+    const body=$("upiRecipientRows"),senderBody=$("upiSenderRows");if(!body)return;
     const all=window.FINOVA_APP?.getData?.().transactions||[];
     const period=$("upiAnalyticsPeriod")?.value||"all",now=new Date();
-    const start=new Date(now.getFullYear(),now.getMonth(),1);
-    if(period==="30")start.setTime(now.getTime()-30*86400000);
+    let start=null;
+    if(period==="month")start=new Date(now.getFullYear(),now.getMonth(),1);
+    if(period==="30")start=new Date(now.getTime()-30*86400000);
     const tx=all.filter(t=>{const d=analyticsDate(t);return period==="all"||!!d&&d>=start&&d<=now;});
-    const isUPIRow=t=>/upi|transfer/i.test(String(t.category||""))||/\bupi\b|\bvpa\b|phonepe|google\s*pay|gpay|paytm|paid\s+to|received\s+from|payment\s+to|sent\s+to/i.test(String(t.name||""));
+    const isUPIRow=t=>/upi|transfer/i.test(String(t.category||""))||/\bupi\b|\bvpa\b|phonepe|google\s*pay|gpay|paytm|paid\s+to|received\s+from|credited\s+from|payment\s+to|sent\s+to/i.test(String(t.name||""));
     const upiRows=tx.filter(isUPIRow);
-    const sent=upiRows.filter(t=>t.type==="expense");
-    const received=upiRows.filter(t=>t.type==="income");
+    const sent=upiRows.filter(t=>t.type==="expense"),received=upiRows.filter(t=>t.type==="income");
     const sum=rows=>rows.reduce((n,t)=>n+Math.abs(Number(t.amount)||0),0);
-    const groups=new Map();
-    sent.forEach(t=>{const who=identifyPayment(t.name,t.type)?.person;if(!who)return;const k=who.toLocaleLowerCase();if(!groups.has(k))groups.set(k,{name:who,count:0,total:0,last:null});const g=groups.get(k);g.count++;g.total+=Math.abs(Number(t.amount)||0);const d=analyticsDate(t);if(d&&(!g.last||d>g.last))g.last=d;});
-    const ranked=[...groups.values()].sort((a,b)=>b.count-a.count||b.total-a.total);
-    $("upiSentTotal").textContent=moneyINR(sum(sent));
-    $("upiSentCount").textContent=sent.length+" outgoing payment"+(sent.length===1?"":"s");
-    $("upiPeopleCount").textContent=String(ranked.length);
-    $("upiTopPerson").textContent=ranked[0]?.name||"—";
-    $("upiTopPersonMeta").textContent=ranked[0]?ranked[0].count+" payment"+(ranked[0].count===1?"":"s")+" · "+moneyINR(ranked[0].total):"No recipient name could be extracted";
-    $("upiReceivedTotal").textContent=moneyINR(sum(received));
-    $("upiReceivedCount").textContent=received.length+" incoming payment"+(received.length===1?"":"s");
-    $("upiRecipientCount").textContent=ranked.length+" recipients";
-    body.innerHTML=ranked.length?ranked.slice(0,20).map(g=>'<tr><td>'+analyticsEscape(g.name)+'</td><td>'+g.count+'</td><td>'+moneyINR(g.total)+'</td><td>'+moneyINR(g.total/g.count)+'</td></tr>').join(""):'<tr><td colspan="4">UPI payments were found, but recipient names could not be reliably extracted from their descriptions.</td></tr>';
-    const repeats=ranked.filter(g=>g.count>1).sort((a,b)=>b.count-a.count||b.total-a.total);
-    $("upiRepeatPeople").innerHTML=repeats.length?repeats.slice(0,10).map(g=>'<div class="upi-repeat-item"><div><strong>'+analyticsEscape(g.name)+'</strong><span>'+moneyINR(g.total)+' total · average '+moneyINR(g.total/g.count)+'</span></div><b>'+g.count+' times</b></div>').join(""):'<p>No repeat recipients identified yet. A person appears here after at least two matching payments.</p>';
-    $("upiAnalyticsNote").textContent="Based on "+tx.length+" saved transactions; "+upiRows.length+" were identified as UPI-related using their category or narration. "+sent.length+" outgoing and "+received.length+" incoming UPI rows. Recipient names are inferred from narration and may need bank-specific refinement.";
+    const groupPeople=rows=>{
+      const groups=new Map();
+      rows.forEach(t=>{
+        const who=identifyPayment(t.name,t.type)?.person;if(!who)return;
+        const k=who.toLocaleLowerCase();
+        if(!groups.has(k))groups.set(k,{name:who,count:0,total:0,last:null});
+        const g=groups.get(k);g.count++;g.total+=Math.abs(Number(t.amount)||0);
+        const d=analyticsDate(t);if(d&&(!g.last||d>g.last))g.last=d;
+      });
+      return [...groups.values()].sort((x,y)=>y.count-x.count||y.total-x.total);
+    };
+    const recipients=groupPeople(sent),senders=groupPeople(received);
+    const fill=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+    fill("upiSentTotal",moneyINR(sum(sent)));
+    fill("upiSentCount",sent.length+" outgoing payment"+(sent.length===1?"":"s"));
+    fill("upiPeopleCount",String(recipients.length));
+    fill("upiTopPerson",recipients[0]?.name||"—");
+    fill("upiTopPersonMeta",recipients[0]?recipients[0].count+" payment"+(recipients[0].count===1?"":"s")+" · "+moneyINR(recipients[0].total):"No recipient name extracted");
+    fill("upiReceivedTotal",moneyINR(sum(received)));
+    fill("upiReceivedCount",received.length+" incoming payment"+(received.length===1?"":"s"));
+    fill("upiRecipientCount",recipients.length+" recipients");
+    if(body)body.innerHTML=recipients.length?recipients.slice(0,30).map(g=>'<tr><td>'+analyticsEscape(g.name)+'</td><td>'+g.count+'</td><td>'+moneyINR(g.total)+'</td><td>'+moneyINR(g.total/g.count)+'</td></tr>').join(""):'<tr><td colspan="4">No outgoing recipient names could be extracted from the saved descriptions.</td></tr>';
+    fill("upiSenderCount",senders.length+" senders");
+    fill("upiTopSender",senders[0]?.name||"—");
+    fill("upiTopSenderMeta",senders[0]?senders[0].count+" payment"+(senders[0].count===1?"":"s")+" · "+moneyINR(senders[0].total):"No sender name extracted");
+    if(senderBody)senderBody.innerHTML=senders.length?senders.slice(0,30).map(g=>'<tr><td>'+analyticsEscape(g.name)+'</td><td>'+g.count+'</td><td>'+moneyINR(g.total)+'</td><td>'+moneyINR(g.total/g.count)+'</td></tr>').join(""):'<tr><td colspan="4">No incoming sender names could be extracted. Check whether the statement includes received/credited-from descriptions.</td></tr>';
+    const repeatMarkup=(groups,label)=>{const repeats=groups.filter(g=>g.count>1);return repeats.length?repeats.slice(0,10).map(g=>'<div class="upi-repeat-item"><div><strong>'+analyticsEscape(g.name)+'</strong><span>'+moneyINR(g.total)+' total · average '+moneyINR(g.total/g.count)+'</span></div><b>'+g.count+' times</b></div>').join(""):'<p>No repeated '+label+' identified in this period.</p>';};
+    fill("upiRepeatPeople", "");const repeatOut=$("upiRepeatPeople");if(repeatOut)repeatOut.innerHTML=repeatMarkup(recipients,"recipients");
+    const repeatIn=$("upiRepeatSenders");if(repeatIn)repeatIn.innerHTML=repeatMarkup(senders,"senders");
+    const note=$("upiAnalyticsNote");
+    if(note)note.textContent="Based on "+tx.length+" saved transactions; "+upiRows.length+" identified as UPI-related. "+sent.length+" outgoing and "+received.length+" incoming payments; "+recipients.length+" recipients and "+senders.length+" senders identified. Names are extracted from narration and are not guessed where missing.";
   }
   $("upiAnalyticsPeriod")?.addEventListener("change",renderUPIAnalytics);
   document.addEventListener("finova:data-loaded",renderUPIAnalytics);
