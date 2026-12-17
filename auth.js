@@ -36,6 +36,67 @@
   if(!client){
     say("Connect Supabase first: check config.js and the project URL / publishable key.",true);
   }
+
+  const profileDialog=document.getElementById("profileDialog");
+  const profileForm=document.getElementById("profileForm");
+  const profileStatus=document.getElementById("profileStatus");
+  const profileMessage=(message,isError=false)=>{profileStatus.textContent=message;profileStatus.dataset.error=isError?"true":"false";};
+  const refreshProfileHeader=(metadata,email)=>{
+    const fullName=String(metadata.display_name||metadata.full_name||metadata.name||email?.split("@")[0]||"FINOVA member").trim();
+    const initials=fullName.split(/[\\s._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"F";
+    const top=document.querySelector(".top-profile");
+    if(top){const avatar=top.querySelector(".avatar"),name=top.querySelector("strong"),detail=top.querySelector(".profile-label>span");if(avatar)avatar.textContent=initials;if(name)name.textContent=fullName;if(detail)detail.textContent=email||"Personal finance workspace";}
+    const side=document.querySelector(".side-user strong");if(side)side.textContent=email||fullName;
+    const sideAvatar=document.querySelector(".side-user .avatar");if(sideAvatar)sideAvatar.textContent=initials;
+  };
+  document.getElementById("profileOpen")?.addEventListener("click",async()=>{
+    try{
+      const {data:{user},error}=await client.auth.getUser();if(error)throw error;if(!user)throw new Error("Please sign in again.");
+      const m=user.user_metadata||{};
+      profileForm.elements.fullName.value=m.full_name||m.name||"";
+      profileForm.elements.displayName.value=m.display_name||m.full_name||m.name||"";
+      profileForm.elements.age.value=m.age??"";
+      profileForm.elements.mobile.value=m.mobile||"";
+      profileForm.elements.email.value=user.email||"";
+      profileForm.elements.address.value=m.address||"";
+      profileMessage("");
+      if(typeof profileDialog.showModal==="function")profileDialog.showModal();else profileDialog.setAttribute("open","");
+    }catch(error){notify(error.message||"Could not load your profile.",true);}
+  });
+  const closeProfile=()=>{if(profileDialog.open)profileDialog.close();else profileDialog.removeAttribute("open");};
+  document.getElementById("profileClose")?.addEventListener("click",closeProfile);
+  document.getElementById("profileCancel")?.addEventListener("click",closeProfile);
+  profileDialog?.addEventListener("click",event=>{if(event.target===profileDialog)closeProfile();});
+  profileForm?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const save=document.getElementById("profileSave");save.disabled=true;
+    try{
+      const fullName=profileForm.elements.fullName.value.trim();
+      const displayName=profileForm.elements.displayName.value.trim();
+      const ageValue=profileForm.elements.age.value.trim();
+      const mobile=profileForm.elements.mobile.value.trim();
+      const address=profileForm.elements.address.value.trim();
+      if(!fullName||!displayName)throw new Error("Please enter your full name and preferred name.");
+      if(ageValue&&(Number(ageValue)<13||Number(ageValue)>120))throw new Error("Please enter a valid age.");
+      if(mobile&&!/^[+()\\d\\s.-]{7,20}$/.test(mobile))throw new Error("Please enter a valid mobile number.");
+      const {data,error}=await client.auth.updateUser({data:{full_name:fullName,display_name:displayName,age:ageValue?Number(ageValue):null,mobile:mobile||null,address:address||null}});
+      if(error)throw error;
+      refreshProfileHeader(data.user?.user_metadata||{display_name:displayName},data.user?.email||profileForm.elements.email.value);
+      profileMessage("Your profile has been saved successfully.");
+      notify("Profile updated successfully.");
+    }catch(error){profileMessage(error.message||"Could not save your profile.",true);}
+    finally{save.disabled=false;}
+  });
+  document.getElementById("profilePasswordReset")?.addEventListener("click",async()=>{
+    try{
+      const {data:{user},error:userError}=await client.auth.getUser();if(userError)throw userError;if(!user?.email)throw new Error("Your sign-in email is unavailable.");
+      const redirectTo=window.location.origin+window.location.pathname;
+      const {error}=await client.auth.resetPasswordForEmail(user.email,{redirectTo});if(error)throw error;
+      profileMessage("A secure password reset link has been sent to "+user.email+". Please check your inbox.");
+      notify("Password reset email sent.");
+    }catch(error){profileMessage(error.message||"Could not send the password reset link.",true);}
+  });
+
   const showGate=()=>{gate.hidden=false;app.hidden=true;};
   const showApp=async user=>{
     try{
@@ -45,7 +106,7 @@
       gate.hidden=true;app.hidden=false;
       const email=String(user.email||"");
       const metadata=user.user_metadata||{};
-      const fullName=String(metadata.full_name||metadata.name||metadata.display_name||[metadata.first_name,metadata.last_name].filter(Boolean).join(" ")||"").trim();
+      const fullName=String(metadata.display_name||metadata.full_name||metadata.name||[metadata.first_name,metadata.last_name].filter(Boolean).join(" ")||"").trim();
       const emailName=(email.split("@")[0]||"FINOVA member").replace(/[._-]+/g," ").replace(/\b\w/g,char=>char.toUpperCase()).trim();
       const displayName=fullName||emailName||"FINOVA member";
       const initials=(fullName||email.split("@")[0]||"F").split(/[\s._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"F";
