@@ -325,3 +325,27 @@ body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;co
  .topbar .top-profile>.avatar{width:36px;height:36px;flex-basis:36px}
  .notification-panel{right:-82px;max-width:calc(100vw - 24px)}
 }
+
+
+/* Polished notification history and transaction navigation */
+.notification-panel{width:min(390px,calc(100vw - 28px));border-radius:16px;box-shadow:0 22px 60px #0009;border:1px solid #36382f;overflow:hidden}
+.notification-panel-head{padding:16px 17px 13px;align-items:center}
+.notification-panel-head strong{font-size:13px;letter-spacing:.01em}
+.notification-panel-head span{font-size:10px}
+.notification-panel-head button{padding:7px 9px;border:1px solid #3b382e;border-radius:8px;font-size:9px;cursor:pointer}
+.notification-panel-head button:hover{background:#25251f;border-color:var(--gold)}
+.notification-list{max-height:min(440px,65vh);padding:4px 0}
+.notification-item{width:100%;box-sizing:border-box;align-items:center;gap:12px;padding:13px 15px;text-align:left;color:inherit;font:inherit;background:transparent}
+.notification-item.actionable{border:0;border-bottom:1px solid var(--line);cursor:pointer;transition:background .16s ease}
+.notification-item.actionable:hover,.notification-item.actionable:focus-visible{background:#c9a45e12;outline:none}
+.notification-item.actionable:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+.notification-item-icon{width:34px;height:34px;flex-basis:34px;border-radius:11px;background:#302b20;font-size:15px}
+.notification-item-body{display:grid;gap:3px}
+.notification-item-body strong{font-size:11px;line-height:1.35}
+.notification-item-message{display:block;color:#c0c1b7;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.notification-item-body time{font-size:9px;margin-top:2px}
+.notification-item-action{flex:0 0 auto;color:var(--gold-light);font-size:14px;padding-left:4px}
+.notification-panel-foot{padding:10px 15px;font-size:9px}
+.transaction-row.notification-target-highlight{animation:notificationTargetPulse 2.4s ease-out;border-color:var(--gold-light);box-shadow:0 0 0 3px #c9a45e36,0 12px 28px #0003}
+@keyframes notificationTargetPulse{0%,35%{background:#c9a45e25}100%{background:var(--panel)}}
+@media(max-width:650px){.notification-panel{right:-50px;width:min(370px,calc(100vw - 24px));top:43px}.notification-item{padding:12px}.notification-item-icon{width:32px;height:32px;flex-basis:32px}}
