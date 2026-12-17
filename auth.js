@@ -383,7 +383,9 @@
       if(error)throw error;
       return {imported:(data||[]).length,duplicates};
     },
-    async repairTransactionDescriptions(rows){
+    async repairTransactionDescriptions(rows,onProgress){
+      const report=message=>{if(typeof onProgress==="function")onProgress(message);};
+      report("Checking your signed-in account…");
       const {data:{user},error:userError}=await client.auth.getUser();
       if(userError)throw userError;
       if(!user)throw new Error("Please sign in first.");
@@ -402,24 +404,29 @@
         return [{name,type,amount,day:date.toISOString().slice(0,10)}];
       });
       if(!preview.length)throw new Error("No valid preview rows were available for repair. No saved descriptions were changed.");
+      report("Reading your saved transactions…");
       const {data:existing,error:readError}=await client.from("transactions").select("id,description,type,amount,occurred_at").eq("user_id",user.id).order("occurred_at",{ascending:false}).limit(5000);
       if(readError)throw readError;
       const key=row=>[row.type,Number(row.amount).toFixed(2),row.day||new Date(row.occurred_at).toISOString().slice(0,10)].join("|");
+      report("Matching statement rows safely…");
       const previewGroups=new Map(),missingGroups=new Map();
       for(const row of preview){const k=key(row);if(!previewGroups.has(k))previewGroups.set(k,[]);previewGroups.get(k).push(row);}
       const missing=(existing||[]).filter(row=>!String(row.description??"").trim()||/^(?:undefined|null)$/i.test(String(row.description).trim()));
       for(const row of missing){const k=key(row);if(!missingGroups.has(k))missingGroups.set(k,[]);missingGroups.get(k).push(row);}
       let repaired=0,ambiguous=0,unmatched=0;
+      let processed=0;
       for(const [k,targets] of missingGroups){
         const candidates=previewGroups.get(k)||[];
         if(targets.length!==1||candidates.length!==1){if(candidates.length||targets.length>1)ambiguous+=targets.length;else unmatched+=targets.length;continue;}
         const target=targets[0],description=candidates[0].name;
+        report("Repairing matched descriptions ("+(processed+1)+" of "+missingGroups.size+")…");
         let updateQuery=client.from("transactions").update({description}).eq("id",target.id).eq("user_id",user.id);
         if(target.description===null)updateQuery=updateQuery.is("description",null);
         else updateQuery=updateQuery.eq("description",target.description);
         const {data:updated,error}=await updateQuery.select("id").maybeSingle();
         if(error)throw error;
         if(updated)repaired++;else unmatched++;
+        processed++;
       }
       return {repaired,ambiguous,unmatched,invalidRows,remainingMissing:Math.max(0,missing.length-repaired)};
     },
