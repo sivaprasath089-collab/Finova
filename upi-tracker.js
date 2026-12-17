@@ -65,11 +65,11 @@
   ];
   function normalizeImportedPayee(description) {
     let result=clean(description);
-    for(const [rawName,correctName] of [...importPayeeAliases].sort((a,b)=>b[0].length-a[0].length)) {
-      const pattern=rawName.replace(/ /g,"\\s+");
-      result=result.replace(new RegExp(pattern,"gi"),correctName);
-    }
-    return result;
+    const lookup=new Map(importPayeeAliases.map(([raw,correct])=>[raw.toLowerCase(),correct]));
+    const alternatives=[...importPayeeAliases].sort((a,b)=>b[0].length-a[0].length)
+      .map(([raw])=>raw.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$&").replace(/ /g,"\\\\s+"));
+    const pattern=new RegExp("(^|[^A-Za-z0-9])("+alternatives.join("|")+")(?=$|[^A-Za-z0-9])","gi");
+    return result.replace(pattern,(match,prefix,name)=>prefix+lookup.get(name.toLowerCase().replace(/\\\\s+/g," ").trim()));
   }
   function makeRow(dateValue,description,amount,type,category) {
     const date=parseDate(dateValue),desc=normalizeImportedPayee(description),value=amountValue(amount);
