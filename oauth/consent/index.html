@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>Connect to FINOVA</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#26334b;--text:#f4f7fb;--muted:#9caac0;--accent:#6ee7b7;--danger:#fca5a5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 10%,#173b3a 0,transparent 35%),var(--bg);font:15px/1.5 system-ui;color:var(--text)}
+main{width:min(100%,480px);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 24px 80px #0008}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}.mark{width:42px;height:42px;border-radius:13px;background:var(--accent);color:#06251b;display:grid;place-items:center;font-weight:900;font-size:22px}.brand strong{font-size:19px;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:12px}
+h1{font-size:25px;line-height:1.2;margin:0 0 10px}p{color:var(--muted);margin:8px 0 18px}.panel{border:1px solid var(--line);border-radius:14px;padding:16px;margin:18px 0}.panel strong{display:block;margin-bottom:5px}.scope{padding-left:20px;margin:8px 0 0;color:var(--muted)}.scope li{margin:6px 0}
+label{display:block;font-weight:600;margin:13px 0 6px}input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#0a1220;color:var(--text);font:inherit}button{border:0;border-radius:11px;padding:12px 16px;font:700 14px system-ui;cursor:pointer}.primary{background:var(--accent);color:#06251b;flex:1}.secondary{background:#243047;color:var(--text)}.actions{display:flex;gap:10px;margin-top:18px}.status{min-height:22px;color:var(--muted);font-size:13px;margin-top:12px}.status.error{color:var(--danger)}.fine{font-size:12px;margin-top:18px}.hidden{display:none!important}
+</style></head>
+<body><main>
+<div class="brand"><div class="mark">F</div><div><strong>FINOVA</strong><small>Secure account connection</small></div></div>
+<section id="loginView">
+<h1>Sign in to FINOVA</h1><p>Use your existing FINOVA account. Your password is sent directly to Supabase Auth over HTTPS and is never shared with ChatGPT.</p>
+<form id="loginForm"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+<div class="actions"><button class="primary" type="submit">Sign in securely</button></div></form>
+</section>
+<section id="consentView" class="hidden">
+<h1>Authorize FINOVA access</h1><p>Review what the connected AI client can do before approving.</p>
+<div class="panel"><strong id="clientName">Connected application</strong><span id="clientRedirect" class="status"></span></div>
+<div class="panel"><strong>Requested OAuth scopes</strong><ul id="scopeList" class="scope"></ul></div>
+<div class="panel"><strong>FINOVA data permissions</strong><ul class="scope">
+<li>Read transactions, monthly summaries, budgets, and savings goals.</li>
+<li>Add and edit your transactions, budgets, and savings goals.</li>
+<li>Delete selected records after explicit confirmation.</li>
+<li>Access is limited to the FINOVA account you sign in with and protected by Row Level Security.</li>
+</ul></div>
+<div class="actions"><button id="denyButton" class="secondary" type="button">Deny</button><button id="approveButton" class="primary" type="button">Approve access</button></div>
+</section>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<p class="fine">Never share your password, OTP, card PIN, CVV, or banking credentials with an AI assistant. Approve access only if you trust the requesting application.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../../config.js"></script>
+<script>
+(() => {
+const $=id=>document.getElementById(id), status=$("status"), login=$("loginView"), consent=$("consentView");
+const authorizationId=new URLSearchParams(location.search).get("authorization_id");let client;
+function say(text,error=false){status.textContent=text;status.classList.toggle("error",error);}
+function showLogin(){login.classList.remove("hidden");consent.classList.add("hidden");}
+function showConsent(){login.classList.add("hidden");consent.classList.remove("hidden");}
+async function loadConsent(){
+ if(!authorizationId){say("Missing authorization request. Return to ChatGPT and try again.",true);return;}
+ const {data:userData,error:userError}=await client.auth.getUser();
+ if(userError||!userData.user){showLogin();return;}
+ const {data,error}=await client.auth.oauth.getAuthorizationDetails(authorizationId);
+ if(error||!data){say(error?.message||"This authorization request is invalid or expired.",true);return;}
+ if(!("authorization_id" in data)){location.assign(data.redirect_url);return;}
+ $("clientName").textContent=data.client?.name||"ChatGPT";
+ $("clientRedirect").textContent="Redirect destination: "+(data.redirect_uri||"Provided by the OAuth client");
+ const list=$("scopeList");list.replaceChildren();
+ (String(data.scope||"").split(/\s+/).filter(Boolean).length?String(data.scope).split(/\s+/).filter(Boolean):["Account access requested"]).forEach(scope=>{const li=document.createElement("li");li.textContent=scope;list.append(li);});
+ showConsent();say("Signed in as "+(userData.user.email||"your FINOVA account")+". Review permissions carefully.");
+}
+$("loginForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("loginForm").querySelector("button");button.disabled=true;say("Signing in…");
+ try{const {error}=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("password").value="";if(error)throw error;await loadConsent();}
+ catch(error){say(error.message||"Sign-in failed. Check your credentials and try again.",true);}
+ finally{button.disabled=false;}
+});
+async function decide(approve){
+ $("approveButton").disabled=true;$("denyButton").disabled=true;say(approve?"Approving access…":"Denying access…");
+ try{const response=approve?await client.auth.oauth.approveAuthorization(authorizationId,{skipBrowserRedirect:true}):await client.auth.oauth.denyAuthorization(authorizationId,{skipBrowserRedirect:true});
+ if(response.error)throw response.error;if(!response.data?.redirect_url)throw new Error("Supabase did not return the OAuth redirect URL.");location.assign(response.data.redirect_url);}
+ catch(error){say(error.message||"Could not complete the authorization decision.",true);$("approveButton").disabled=false;$("denyButton").disabled=false;}
+}
+$("approveButton").addEventListener("click",()=>decide(true));$("denyButton").addEventListener("click",()=>decide(false));
+const cfg=window.FINOVA_CONFIG||{};
+if(!window.supabase||!cfg.supabaseUrl||!cfg.supabaseAnonKey){say("FINOVA Supabase configuration is missing. Check config.js.",true);return;}
+client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+loadConsent().catch(error=>say(error.message||"Unable to load authorization request.",true));
+})();
+</script></body></html>
