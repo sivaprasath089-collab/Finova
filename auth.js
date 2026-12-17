@@ -388,12 +388,20 @@
       if(userError)throw userError;
       if(!user)throw new Error("Please sign in first.");
       if(!Array.isArray(rows)||!rows.length||rows.length>500)throw new Error("Preview the statement again before repairing saved descriptions.");
-      const preview=rows.map(row=>{
-        const date=new Date(row?.occurred_at);
-        const name=String(row?.name??"").trim();
-        if(!name||name.length>180||/[\\u0000-\\u001f]/.test(name)||!["income","expense"].includes(row?.type)||!Number.isFinite(Number(row?.amount))||Number(row.amount)<=0||!Number.isFinite(date.getTime()))throw new Error("The preview contains an invalid row. No saved descriptions were changed.");
-        return {name,type:row.type,amount:Number(row.amount),day:date.toISOString().slice(0,10)};
+      let invalidRows=0;
+      const preview=rows.flatMap(row=>{
+        const dateValue=row?.occurred_at??row?.occurredAt??row?.date;
+        let date=dateValue instanceof Date?dateValue:new Date(dateValue);
+        if(!Number.isFinite(date.getTime())&&typeof dateValue==="string"){
+          const m=dateValue.trim().match(/^(\\d{1,2})[\\/. -](\\d{1,2})[\\/. -](\\d{4})$/);
+          if(m)date=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]),12);
+        }
+        const name=String(row?.name??row?.description??"").replace(/[\\u0000-\\u001f\\u007f]/g," ").replace(/\\s+/g," ").trim().slice(0,180);
+        const amount=Number(row?.amount),type=String(row?.type??"").toLowerCase();
+        if(!name||!["income","expense"].includes(type)||!Number.isFinite(amount)||amount<=0||!Number.isFinite(date.getTime())){invalidRows++;return [];}
+        return [{name,type,amount,day:date.toISOString().slice(0,10)}];
       });
+      if(!preview.length)throw new Error("No valid preview rows were available for repair. No saved descriptions were changed.");
       const {data:existing,error:readError}=await client.from("transactions").select("id,description,type,amount,occurred_at").eq("user_id",user.id).order("occurred_at",{ascending:false}).limit(5000);
       if(readError)throw readError;
       const key=row=>[row.type,Number(row.amount).toFixed(2),row.day||new Date(row.occurred_at).toISOString().slice(0,10)].join("|");
@@ -413,7 +421,7 @@
         if(error)throw error;
         if(updated)repaired++;else unmatched++;
       }
-      return {repaired,ambiguous,unmatched,remainingMissing:Math.max(0,missing.length-repaired)};
+      return {repaired,ambiguous,unmatched,invalidRows,remainingMissing:Math.max(0,missing.length-repaired)};
     },
     async updateTransaction(id,t){
       const {data,error:userError}=await client.auth.getUser();
