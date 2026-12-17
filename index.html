@@ -135,7 +135,7 @@
           <div class="card-heading"><div><div class="eyebrow">SMART PAYMENT IMPORT</div><h2>UPI transaction tracker</h2></div><span class="upi-tag">MULTI-FORMAT IMPORT</span></div>
           <p class="muted-copy">Import a statement from your bank or payment app. Supports CSV, PDF, Excel, OFX, QIF and TXT; files are read locally and previewed before saving.</p>
           <div class="upi-import-grid">
-            <label class="upi-file-label" for="upiCsvFile"><strong>Choose transaction statement</strong><span id="upiFileName">No file selected · CSV, PDF, Excel, OFX, QIF or TXT</span><input id="upiCsvFile" type="file" accept=".csv,.txt,.pdf,.xlsx,.xls,.ofx,.qif,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></label>
+            <label class="upi-file-label" for="upiCsvFile"><strong>Choose transaction statement</strong><span id="upiFileName">No file selected · CSV, TSV, PDF, Excel, OFX, QFX, QIF or JSON</span><input id="upiCsvFile" type="file" accept=".csv,.txt,.tsv,.pdf,.xlsx,.xls,.ofx,.qfx,.qif,.json,text/csv,text/tab-separated-values,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/json"></label>
             <div class="upi-options"><label>Default category<select id="upiCategory" class="form-field"><option value="UPI transfers">UPI transfers</option><option value="Food & dining">Food &amp; dining</option><option value="Shopping">Shopping</option><option value="Bills">Bills</option><option value="Travel">Travel</option><option value="Education">Education</option><option value="Other">Other</option></select></label><label>Rows to import<select id="upiType" class="form-field"><option value="auto">Detect debit / credit</option><option value="expense">Treat all as expenses</option><option value="income">Treat all as income</option></select></label></div>
           </div>
           <div class="upi-actions"><button class="primary-button" id="upiPreviewBtn" type="button" disabled>Preview statement</button><span id="upiStatus" role="status" aria-live="polite">Your statement stays in this browser until you confirm an import.</span></div>
@@ -264,7 +264,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="auth.js?v=finova-upi-import-20261217b"></script>
-  <script src="upi-tracker.js?v=finova-multiformat-20261217a"></script>
+  <script src="upi-tracker.js?v=finova-multiformat-20261217b"></script>
   <script src="exit.js?v=finova-password-mask-20261217"></script>
 </body>
 </html>
