@@ -773,3 +773,9 @@ body.light-theme .chat-ai-consent strong{color:#71572a}
   object-fit:cover;
   border-radius:50%;
 }
+
+
+/* Mobile header: nudge the profile avatar right without entering the exit-control safe area */
+@media (max-width:650px){
+  .topbar .top-profile{transform:translateX(4px)}
+}
