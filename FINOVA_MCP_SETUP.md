@@ -57,6 +57,20 @@ https://kofsvbivhxwqgojnprqf.supabase.co/functions/v1/finova-mcp
 - JWT Signing Keys: use ES256 or RS256; review other integrations before changing signing keys.
 - Keep RLS enabled on \`transactions\`, \`budgets\`, and \`savings_goals\`.
 
+
+## GitHub Pages hosting for this repository
+
+This repository is a project site, so the expected Pages origin includes the repository path:
+
+- Pages site base URL: `https://sivaprasath089-collab.github.io/Finova`
+- Consent page URL: `https://sivaprasath089-collab.github.io/Finova/oauth/consent/`
+- Supabase Auth Site URL: `https://sivaprasath089-collab.github.io/Finova`
+- Supabase OAuth Authorization Path: `/oauth/consent/`
+
+After this PR is reviewed and merged, open GitHub repository Settings → Pages. Under Build and deployment, choose **Deploy from a branch**, select `main` and `/(root)`, then Save. GitHub Pages publishes the repository's static site publicly; the consent page loads the existing root `config.js`, which contains only the Supabase project URL and publishable key. Do not put service-role keys, OAuth client secrets, JWT signing secrets, or user data in this repository.
+
+Wait for the Pages deployment to finish, then open the consent URL above and verify it loads over HTTPS before configuring Supabase Auth. The URL above is the expected project-site URL; it is not live until Pages is enabled and the deployment succeeds.
+
 ## ChatGPT
 
 In ChatGPT web, open Settings → Connectors (or Plugins in the current UI) → Add custom MCP server. Enter the MCP endpoint, choose OAuth, and complete FINOVA sign-in and consent. Keep approval required for write tools.
