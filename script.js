@@ -404,7 +404,7 @@ render();
     const typing=document.createElement("div");typing.className="chat-typing";typing.textContent="FINOVA is checking your account data…";messages.append(typing);messages.scrollTop=messages.scrollHeight;
     try{
       await loadBrain();
-      const response=window.FINOVA_BRAIN.reply(clean,data);
+      const response=window.FINOVA_BRAIN.reply(clean,data,history.slice(0,-1));
       typing.remove();addMessage("","bot",response);
     }catch(error){
       typing.remove();
