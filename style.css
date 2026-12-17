@@ -289,3 +289,12 @@ body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;co
 .profile-dialog .dialog-actions{margin-top:2px}
 .profile-dialog .profile-status{margin:0}
 @media(max-width:560px){.profile-dialog{padding:16px}.profile-grid{grid-template-columns:1fr}.profile-country-field{grid-column:auto}.profile-section{padding:13px}.profile-dialog .iti__country-list{max-width:calc(100vw - 64px)}}
+
+/* Transaction description suggestions and custom entry */
+.description-picker{display:grid;gap:6px;margin:0 0 8px}
+.description-picker-label{font-size:9px;color:var(--muted);font-weight:650}
+.description-picker-label span{font-weight:400}
+#descriptionSuggestion{min-height:40px;cursor:pointer;background-color:#20221c;border:1px solid #665638}
+#transactionName{margin-top:0}
+.description-hint{display:block;margin-top:6px;color:var(--muted);font-size:9px;line-height:1.5}
+#descriptionSuggestion:focus-visible,#transactionName:focus-visible{outline:2px solid var(--gold-light);outline-offset:2px}
