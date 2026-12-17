@@ -1,4 +1,4 @@
-/* FINOVA BRAIN v7 — free, local, explainable finance assistant.
+/* FINOVA BRAIN v8 — free, local, explainable finance assistant.
    No paid API, no external AI service, and no fabricated live bank data. */
 (() => {
   "use strict";
@@ -28,15 +28,21 @@
     return q.replace(/\s+/g," ").trim();
   };
   const sum = list => list.reduce((total,item)=>total+(Number(item.amount)||0),0);
+  const transactionType = item => String(item?.type||item?.transaction_type||"").trim().toLowerCase();
+  const isExpense = item => ["expense","debit"].includes(transactionType(item));
+  const isIncome = item => ["income","credit"].includes(transactionType(item));
   let lastIntent = "help";
   let lastCategory = "";
   const dateOf = item => {
     const raw=item.occurredAt||item.date;
     if(!raw)return null;
-    const date=new Date(raw);
-    if(!Number.isNaN(date.getTime()))return date;
+    // Parse date-only values in local time; UTC parsing can shift calendar dates.
+    const iso=String(raw).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if(iso)return new Date(Number(iso[1]),Number(iso[2])-1,Number(iso[3]));
     const match=String(raw).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    return match?new Date(Number(match[3]),Number(match[2])-1,Number(match[1])):null;
+    if(match)return new Date(Number(match[3]),Number(match[2])-1,Number(match[1]));
+    const date=new Date(raw);
+    return Number.isNaN(date.getTime())?null:date;
   };
   const monthItems = (list,offset=0) => {
     const now=new Date(),target=new Date(now.getFullYear(),now.getMonth()+offset,1);
@@ -77,6 +83,8 @@
   }
   function reply(question, financeData, conversation=[]){
     const priorMessages=Array.isArray(conversation)?conversation:[];
+    // Rebuild context per request so categories cannot leak across accounts/sessions.
+    lastCategory="";
     const priorUser=[...priorMessages].reverse().find(item=>item&&item.who==="user"&&item.text);
     if(priorUser){
       const previousIntent=getIntent(priorUser.text);
@@ -98,7 +106,7 @@
       }
     }
     const d=financeData||{},tx=Array.isArray(d.transactions)?d.transactions:[],budgets=Array.isArray(d.budgets)?d.budgets:[];
-    const expenses=tx.filter(t=>t.type==="expense"),incomes=tx.filter(t=>t.type==="income");
+    const expenses=tx.filter(isExpense),incomes=tx.filter(isIncome);
     const thisExpenses=monthItems(expenses),thisIncomes=monthItems(incomes);
     const totalExpense=sum(expenses),totalIncome=sum(incomes),monthExpense=sum(thisExpenses),monthIncome=sum(thisIncomes);
     const balance=totalIncome-totalExpense;
@@ -207,7 +215,7 @@
       case "category_breakdown":
         title="Expense breakdown by category";body=categories.length?categories.map(c=>"<b>"+escapeHtml(c.name)+"</b>: "+money(c.amount)+" ("+c.count+" transaction(s))").join("<br>"):"No expense records are loaded yet.";break;
       case "transactions":
-        title="Your latest transactions";body=tx.length?tx.slice(0,7).map(t=>escapeHtml(t.date||"Date unavailable")+" · "+escapeHtml(t.name||"Transaction")+" · "+escapeHtml(t.category||"Other")+": <b>"+money(t.amount)+"</b> ("+escapeHtml(t.type||"unknown")+")").join("<br>"):"No transactions are loaded yet.";break;
+        title="Your latest transactions";body=tx.length?tx.slice().sort((a,b)=>(dateOf(b)?.getTime()||0)-(dateOf(a)?.getTime()||0)).slice(0,7).map(t=>escapeHtml(t.date||"Date unavailable")+" · "+escapeHtml(t.name||"Transaction")+" · "+escapeHtml(t.category||"Other")+": <b>"+money(t.amount)+"</b> ("+escapeHtml(t.type||"unknown")+")").join("<br>"):"No transactions are loaded yet.";break;
       case "budget_analysis":
         title="Your budget utilisation";body=budgets.length?budgets.map(b=>{const limit=Number(b.limit)||0,spent=Number(b.spent)||0,pct=limit?Math.round(spent/limit*100):0;return "<b>"+escapeHtml(b.name)+"</b>: "+money(spent)+" of "+money(limit)+" used ("+pct+"%)"+(limit&&spent>limit?" — exceeded by "+money(spent-limit):" · "+money(Math.max(0,limit-spent))+" remaining");}).join("<br>"):"No budgets are set up yet. Open Budgets to create a monthly category limit.";break;
       case "overspending":
@@ -333,7 +341,7 @@
     }
     if(intent!=="help")lastIntent=intent;
     if(matchedCategory)lastCategory=matchedCategory.name;
-    return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V7 · FRIENDLY PERSONAL FINANCE GUIDE</span>";
+    return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V8 · FREE LOCAL FINANCIAL ASSISTANT</span>";
   }
-  window.FINOVA_BRAIN={reply,getIntent,version:"7.0.0"};
+  window.FINOVA_BRAIN={reply,getIntent,version:"8.0.0"};
 })();
