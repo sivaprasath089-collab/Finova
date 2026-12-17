@@ -37,6 +37,7 @@
     if(/(biggest|largest|highest|most).*(spend|expense|category)|where.*money.*(go|going)|spend.*most/.test(q))return "top_category";
     if(/(category|categories).*(spend|expense|breakdown)|breakdown.*(category|spend)/.test(q))return "category_breakdown";
     if(/(recent|latest|show|list|my).*(transaction|transactions)/.test(q))return "transactions";
+    if(/(income|earned|salary).*(and|&)\s*(spend|spent|expense|expenses)|(?:spend|spent|expense|expenses).*(and|&)\s*(income|earned|salary)|(?:earn|income).*(and|&)\s*(spend|spent)|(?:spend|spent).*(and|&)\s*(earn|income)/.test(q))return "cashflow";
     if(/(how much|total|my).*(expense|expenses|spend|spent|spending)/.test(q))return "expenses";
     if(/(income|earned|salary).*(month|this month|total)|how much.*income/.test(q))return "income";
     if(/(balance|financial summary|money summary|account summary|my finances)/.test(q))return "summary";
@@ -129,6 +130,10 @@
         body="All-time recorded: <b>"+money(total)+"</b><br>This month: <b>"+money(currentTotal)+"</b> across "+current.length+" transaction(s)<br>Last month: <b>"+money(previousTotal)+"</b> across "+previous.length+" transaction(s)<br>"+(monthExpense?"This category accounts for "+share.toFixed(1)+"% of this month's expenses. ":"No expenses are recorded this month. ")+"To reduce it, review the individual transactions, separate essential purchases from optional ones, then set a realistic weekly cap. I won't assume a purchase was unnecessary.";
         break;
       }
+      case "cashflow":
+        title="Your income and spending this month";
+        body="This month you recorded <b>"+money(monthIncome)+"</b> in income across "+thisIncomes.length+" transaction(s), and <b>"+money(monthExpense)+"</b> in expenses across "+thisExpenses.length+" transaction(s). Your recorded net cash flow is <b>"+money(monthIncome-monthExpense)+"</b>. These totals include only transactions recorded in FINOVA.";
+        break;
       case "income":
         title="Your recorded income";body="All loaded income transactions total <b>"+money(totalIncome)+"</b>. This month you recorded <b>"+money(monthIncome)+"</b> from "+thisIncomes.length+" transaction(s).";break;
       case "top_category":
