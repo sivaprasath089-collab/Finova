@@ -750,3 +750,26 @@ body.light-theme .chat-ai-consent strong{color:#71572a}
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+
+/* Email-initial fallback for profile photo preview */
+#profileDialog .profile-photo-preview{
+  display:grid;
+  place-items:center;
+  flex:0 0 66px;
+  width:66px;
+  height:66px;
+  overflow:hidden;
+  border-radius:50%;
+  background:linear-gradient(145deg,#c9a45e,#8c6d37);
+  border:1px solid #9b7d48;
+  color:#171710;
+  font:800 27px var(--display);
+  text-transform:uppercase;
+}
+#profileDialog .profile-photo-preview .profile-avatar-image{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:50%;
+}
