@@ -537,8 +537,26 @@ render();
       if(!reply)throw new Error("The on-device model returned an empty answer. Please try again.");
       typing.remove();addMessage(reply,"bot");
     }catch(error){
-      typing.remove();addMessage("I couldn't answer just now. "+(error.message||"Please try again."),"bot");
-      console.error("FINOVA local AI:",error);
+      typing.remove();
+      console.warn("FINOVA on-device model unavailable; switching to the built-in finance assistant:",error);
+      if(window.FINOVA_BRAIN?.reply){
+        try{
+          const financeData=consent?.checked?(window.FINOVA_APP?.getData?.()||{}):{};
+          const priorHistory=history.slice(0,-1);
+          const html=window.FINOVA_BRAIN.reply(clean,financeData,priorHistory);
+          const parsed=new DOMParser().parseFromString(String(html||""),"text/html");
+          const fallbackText=parsed.body.innerText||parsed.body.textContent||"";
+          setStatus("FINOVA AI · Free compatibility mode · No graphics adapter required");
+          addMessage(fallbackText||"I can help with supported FINOVA finance questions. Please try rephrasing.","bot");
+        }catch(fallbackError){
+          console.error("FINOVA compatibility assistant:",fallbackError);
+          setStatus("FINOVA AI · Temporarily unavailable");
+          addMessage("I couldn't answer just now. Please refresh FINOVA and try a finance question again.","bot");
+        }
+      }else{
+        setStatus("FINOVA AI · Temporarily unavailable");
+        addMessage("I couldn't answer just now. "+(error.message||"Please try again."),"bot");
+      }
     }finally{sending=false;sendButton.disabled=false;input.focus();}
   }
   form.addEventListener("submit",event=>{event.preventDefault();send(input.value);});
