@@ -48,7 +48,6 @@
       const displayName=fullName||emailName||"FINOVA member";
       const initials=(fullName||email.split("@")[0]||"F").split(/[\s._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"F";
       const label=document.querySelector(".side-user strong");if(label)label.textContent=email||displayName;
-      const pill=document.querySelector(".demo-pill");if(pill)pill.textContent="PRIVATE ACCOUNT";
       const profile=document.querySelector(".top-profile");
       if(profile){
         const avatar=profile.querySelector(".avatar");if(avatar)avatar.textContent=initials;
