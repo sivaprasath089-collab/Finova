@@ -165,6 +165,16 @@ function showToast(message){
   const toast=document.getElementById("toast");toast.textContent=message;toast.classList.add("show");
   clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toast.classList.remove("show"),2600);
 }
+/* FINOVA notification centre */
+const FinovaNotifications=(()=>{
+ const toggle=document.getElementById("notificationToggle"),panel=document.getElementById("notificationPanel"),list=document.getElementById("notificationList"),badge=document.getElementById("notificationBadge"),summary=document.getElementById("notificationSummary"),mark=document.getElementById("markNotificationsRead");let items=[];
+ const key=()=>"finova-notifications:"+String(window.FINOVA_USER_ID||"signed-out"),persist=()=>{try{localStorage.setItem(key(),JSON.stringify(items.slice(0,80)));}catch(e){}};
+ const render=()=>{if(!list)return;const unread=items.filter(x=>!x.read).length;if(badge){badge.hidden=!unread;badge.textContent=unread>9?"9+":String(unread);}if(summary)summary.textContent=unread?unread+" unread update"+(unread===1?"":"s"):"You're all caught up.";list.innerHTML="";if(!items.length){list.innerHTML='<div class="notification-empty">No notifications yet. FINOVA will let you know when something changes.</div>';return;}items.forEach(x=>{const row=document.createElement("article");row.className="notification-item"+(x.read?"":" unread");const icon=document.createElement("span");icon.className="notification-item-icon";icon.textContent=x.icon;const body=document.createElement("div");body.className="notification-item-body";const title=document.createElement("strong");title.textContent=x.title;const msg=document.createElement("p");msg.textContent=x.message;const time=document.createElement("time");time.textContent=new Date(x.at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});body.append(title,msg,time);row.append(icon,body);list.append(row);});};
+ const add=(title,message,icon="•")=>{items.unshift({title,message,icon,at:new Date().toISOString(),read:false});items=items.slice(0,80);persist();render();},read=()=>{items=items.map(x=>({...x,read:true}));persist();render();},load=()=>{try{items=JSON.parse(localStorage.getItem(key())||"[]");if(!Array.isArray(items))items=[];}catch(e){items=[];}render();};
+ toggle?.addEventListener("click",e=>{e.stopPropagation();const opening=panel.hidden;panel.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));if(opening)read();});document.addEventListener("click",e=>{if(!e.target.closest(".notification-wrap")&&panel){panel.hidden=true;toggle?.setAttribute("aria-expanded","false");}});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&panel){panel.hidden=true;toggle?.setAttribute("aria-expanded","false");}});mark?.addEventListener("click",read);document.addEventListener("finova:account-ready",load);
+ document.addEventListener("finova:transaction-added",e=>{const t=e.detail||{};add(t.type==="income"?"Income recorded":"Expense recorded",(t.name||"Transaction")+" · "+money(t.amount)+" · "+(t.category||"Uncategorised"),t.type==="income"?"↙":"↗");if(t.type==="expense"){const b=data.budgets.find(x=>x.name.toLowerCase()===String(t.category).toLowerCase());if(b&&b.limit>0){const pct=b.spent/b.limit;if(pct>=1)add("Budget limit exceeded",t.category+" has reached "+Math.round(pct*100)+"% of its monthly budget.","!");else if(pct>=.8)add("Budget almost used",t.category+" has used "+Math.round(pct*100)+"% of its monthly budget.","!");}}});
+ document.addEventListener("finova:transaction-updated",e=>{const t=e.detail||{};add("Transaction updated",(t.name||"A transaction")+" was successfully updated · "+money(t.amount),"✎");});document.addEventListener("finova:transaction-deleted",e=>{const t=e.detail||{};add("Transaction deleted",(t.name||"A transaction")+" · "+money(t.amount),"−");});document.addEventListener("finova:budget-saved",e=>{const b=e.detail||{};add("Budget updated",(b.name||"Your category")+" monthly limit is now "+money(b.limit)+".","◎");});load();return {add,render};
+})();
 const dialog=document.getElementById("transactionDialog");
 let editingTransactionId=null;
 function openDialog(){
@@ -196,6 +206,7 @@ async function deleteTransaction(id){
   try{
     await window.FINOVA_DB.deleteTransaction(id);
     await window.FINOVA_DB.refreshAccountData();
+    document.dispatchEvent(new CustomEvent("finova:transaction-deleted",{detail:{name:item.name,amount:item.amount}}));
     showToast("Transaction deleted.");
   }catch(error){
     console.error("FINOVA transaction delete:",error);
@@ -221,6 +232,7 @@ document.getElementById("transactionForm").addEventListener("submit",async event
     if(editingTransactionId){
       await window.FINOVA_DB.updateTransaction(editingTransactionId,{name,category,type,amount});
       await window.FINOVA_DB.refreshAccountData();
+      document.dispatchEvent(new CustomEvent("finova:transaction-updated",{detail:{name,amount,category,type}}));
       closeDialog();
       form.reset();
       showToast("Transaction updated successfully.");
@@ -234,6 +246,7 @@ document.getElementById("transactionForm").addEventListener("submit",async event
       const budget=data.budgets.find(item=>item.name.toLowerCase()===category.toLowerCase());
       if(budget&&type==="expense")budget.spent=data.transactions.filter(item=>item.type==="expense"&&item.category===category&&localMonthKey(item.occurredAt)===month).reduce((sum,item)=>sum+Number(item.amount||0),0);
       render();
+      document.dispatchEvent(new CustomEvent("finova:transaction-added",{detail:{name:saved.description||name,amount:Number(saved.amount||amount),category:saved.category||category,type:saved.type||type}}));
       form.reset();
       closeDialog();
       showToast("Transaction saved securely.");
@@ -273,7 +286,7 @@ document.getElementById("budgetForm").addEventListener("submit",async event=>{
     const index=data.budgets.findIndex(item=>item.name.toLowerCase()===category.toLowerCase());
     const next={name:category,limit:Number(saved.limit??limit),spent:Number(saved.spent??existing?.spent??0)};
     if(index>=0)data.budgets[index]=next;else data.budgets.push(next);
-    renderBudgets();closeBudgetDialog();showToast("Monthly budget saved for "+category+".");
+    renderBudgets();document.dispatchEvent(new CustomEvent("finova:budget-saved",{detail:{name:category,limit:next.limit}}));closeBudgetDialog();showToast("Monthly budget saved for "+category+".");
   }catch(error){console.error("FINOVA budget save:",error);showToast("Could not save budget: "+(error.message||"Please try again."));}
   finally{saveButton.disabled=false;}
 });
