@@ -411,7 +411,7 @@
       report("Matching statement rows safely…");
       const previewGroups=new Map(),missingGroups=new Map();
       for(const row of preview){const k=key(row);if(!previewGroups.has(k))previewGroups.set(k,[]);previewGroups.get(k).push(row);}
-      const missing=(existing||[]).filter(row=>!String(row.description??"").trim()||/^(?:undefined|null)$/i.test(String(row.description).trim()));
+      const missing=(existing||[]).filter(row=>{const description=String(row.description??"").trim();return !description||/^(?:undefined|null)$/i.test(description)||/^(?:aid\s+to|ayment\s+to|ent\s+to|ransferred\s+to|eceived\s+from|redited\s+from)\b/i.test(description);});
       for(const row of missing){const k=key(row);if(!missingGroups.has(k))missingGroups.set(k,[]);missingGroups.get(k).push(row);}
       let repaired=0,ambiguous=0,unmatched=0;
       let processed=0;
