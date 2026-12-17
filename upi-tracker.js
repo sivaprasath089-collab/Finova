@@ -49,6 +49,7 @@
         amount=amountValue(cells[amountI]);const hint=String(typeI>=0?cells[typeI]:"").toLowerCase();
         if(/credit|\bcr\b|received|deposit/.test(hint)||/\bcr\b|\bcredit\b/i.test(description))type="income";
         else if(/debit|\bdr\b|paid|withdraw/.test(hint)||/\bdr\b|\bdebit\b/i.test(description))type="expense";
+        else if(forcedType!=="auto")type=forcedType;
       }
       if(!amount||!type||!/\bupi\b|vpa|gpay|google pay|phonepe|paytm|bhim/i.test(description))continue;
       const iso=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12).toISOString();
