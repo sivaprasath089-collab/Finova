@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
-  <link rel="stylesheet" href="style.css?v=finova-ai-chat-20261217">
+  <link rel="stylesheet" href="style.css?v=finova-upi-import-20261217">
 </head>
 <body>
   <section class="auth-gate" id="authGate" hidden><div class="auth-card"><div class="auth-brand"><span class="auth-brand-mark">F</span> FINOVA<span style="color:#c9a45e">.</span></div><div class="eyebrow">YOUR WEALTH. YOUR WAY.</div><h1 id="authModeLabel">Welcome back</h1><p>Sign in to securely access your personal finance workspace.</p><form id="authForm"><label class="auth-field">Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label class="auth-field">Password<input id="authPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label><label class="auth-field" id="confirmField" hidden>Confirm password<input id="authPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password"></label><button class="auth-submit" id="authSubmit" type="submit">Sign in</button></form><button class="auth-toggle" id="forgotPassword" type="button">Forgot password?</button><button class="auth-toggle" id="authToggle" type="button">New to FINOVA? Create an account</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-security">Protected by Supabase authentication. Your finance records are private to your account. Never share OTPs, passwords, card numbers or CVV.</div></div></section>
@@ -30,6 +30,7 @@
           <span class="nav-group-label">MONEY MANAGEMENT</span>
           <a class="nav-link" href="#transactions"><span class="nav-icon">↔</span><span>Transactions</span></a>
           <a class="nav-link" href="#budgets"><span class="nav-icon">▥</span><span>Budgets</span></a>
+          <a class="nav-link" href="#upi-tracker"><span class="nav-icon">↗</span><span>UPI tracker</span></a>
           <a class="nav-link" href="#categories"><span class="nav-icon">▦</span><span>Categories</span></a>
           <a class="nav-link" href="#savings"><span class="nav-icon">◎</span><span>Savings goals</span></a>
         </div>
@@ -129,6 +130,18 @@
           <section class="insight-card" id="insights"><div class="insight-top"><span class="ai-star">✦</span><span>FINOVA INTELLIGENCE</span><span class="insight-live">PREVIEW</span></div><h2>A little more insight.<br><em>A lot more confidence.</em></h2><p>Explore an insight based on the transactions in your account.</p><div class="insight-result" id="insightResult">Add transactions to see insights based on your recorded finances.</div><button class="insight-button" id="askAI">Generate insight <span>↗</span></button></section>
         </div>
 
+
+        <section class="surface-card upi-tracker" id="upi-tracker">
+          <div class="card-heading"><div><div class="eyebrow">SMART PAYMENT IMPORT</div><h2>UPI transaction tracker</h2></div><span class="upi-tag">CSV IMPORT</span></div>
+          <p class="muted-copy">Import a CSV statement downloaded from your bank or payment app. FINOVA previews rows and skips likely duplicates before saving.</p>
+          <div class="upi-import-grid">
+            <label class="upi-file-label" for="upiCsvFile"><strong>Choose statement CSV</strong><span id="upiFileName">No file selected · CSV only</span><input id="upiCsvFile" type="file" accept=".csv,text/csv"></label>
+            <div class="upi-options"><label>Default category<select id="upiCategory" class="form-field"><option value="UPI transfers">UPI transfers</option><option value="Food & dining">Food &amp; dining</option><option value="Shopping">Shopping</option><option value="Bills">Bills</option><option value="Travel">Travel</option><option value="Education">Education</option><option value="Other">Other</option></select></label><label>Rows to import<select id="upiType" class="form-field"><option value="auto">Detect debit / credit</option><option value="expense">Treat all as expenses</option><option value="income">Treat all as income</option></select></label></div>
+          </div>
+          <div class="upi-actions"><button class="primary-button" id="upiPreviewBtn" type="button" disabled>Preview statement</button><span id="upiStatus" role="status" aria-live="polite">Your statement stays in this browser until you confirm an import.</span></div>
+          <div id="upiPreviewWrap" class="upi-preview-wrap" hidden><div class="upi-preview-head"><strong id="upiPreviewCount">Preview</strong><button class="subtle-button" id="upiImportBtn" type="button" disabled>Import valid rows →</button></div><div class="upi-table-scroll"><table class="upi-table"><thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody id="upiPreviewRows"></tbody></table></div></div>
+          <p class="upi-privacy">Security: never upload a statement containing full account numbers, card numbers, PINs, CVVs or passwords. FINOVA only needs date, description, debit/credit and amount.</p>
+        </section>
 
         <section class="section-block ai-money-lab" id="ai-money-lab">
           <div class="section-title-row"><div><div class="eyebrow">YOUR PERSONAL MONEY CO-PILOT</div><h2>AI money lab</h2><p class="muted-copy">Smart expense tracking, budget planning, forecasts and savings suggestions.</p></div><span class="ai-lab-badge">✦ SMART TOOLS</span></div>
@@ -248,7 +261,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>if(window.supabase && window.FINOVA_CONFIG && window.FINOVA_CONFIG.supabaseUrl && !window.FINOVA_CONFIG.supabaseUrl.includes("YOUR_PROJECT_REF")) window.finovaSupabase=window.supabase.createClient(window.FINOVA_CONFIG.supabaseUrl,window.FINOVA_CONFIG.supabaseAnonKey);</script>
   <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
-  <script src="auth.js?v=finova-password-mask-20261217"></script>
+  <script src="auth.js?v=finova-upi-import-20261217"></script>
   <script src="exit.js?v=finova-password-mask-20261217"></script>
 </body>
 </html>
