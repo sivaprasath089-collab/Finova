@@ -351,11 +351,27 @@
       .replace(/\s+(?:State\s+Bank\s+of\s+India|HDFC\s+Bank|ICICI\s+Bank|Axis\s+Bank).*$/i,"")
       .replace(/\s+[–—-]\s*\d{6,}.*$/,"")
       .replace(/^[*:\-| ]+|[*:\-| ]+$/g,"").trim();
-    // The user's Navi statement confirms the payee is THARSAN V.
-    // Older imported narrations may have lost the initial "T", so merge
-    // only this verified spelling variant into the same recipient group.
-    if(/^harsan(?:\\s+v)?$/i.test(person))person="THARSAN V";
-    if(/^tharsan$/i.test(person))person="THARSAN V";
+    // Repair exact, known first-character truncations in legacy saved narrations.
+    // These aliases were checked against the user's uploaded Navi statement.
+    // Keep this display/analytics-only: never rewrite the saved transaction text.
+    const verifiedPayeeAliases = new Map([
+      ["harsan", "THARSAN V"],
+      ["harsan v", "THARSAN V"],
+      ["tharsan", "THARSAN V"],
+      ["tharsan v", "THARSAN V"],
+      ["aster annan", "Master Kannan"],
+      ["wiggy td", "Swiggy Ltd"],
+      ["endolite ndia", "VendoliteIndia 09"],
+      ["aga kit", "Raga kit"],
+      ["yderabad riyani td", "SS Hyderabad Briyani P Ltd Coimbatore"],
+      ["eesho echnologies rivate imited", "Meesho Technologies Private Limited"],
+      ["eesho", "Meesho"],
+      ["arath hinnaiyan", "Barath Chinnaiyan"],
+      ["rs aradhadevi bramaniyam", "Mrs Saradhadevi Subramaniyam"],
+      ["hanikai alajee", "Thanikai Balajee S"]
+    ]);
+    const aliasKey=person.toLocaleLowerCase().replace(/\\s+/g," ").trim();
+    if(verifiedPayeeAliases.has(aliasKey))person=verifiedPayeeAliases.get(aliasKey);
     if(!person||/^(UPI|VPA|PAYMENT|TRANSFER|DEBIT|CREDIT|DR|CR)$/i.test(person))person="";
     return {person:person.slice(0,90),direction};
   }
