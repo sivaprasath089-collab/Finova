@@ -362,7 +362,7 @@
       ["aster annan", "Master Kannan"],
       ["wiggy td", "Swiggy Ltd"],
       ["endolite ndia", "VendoliteIndia 09"],
-      ["aga kit", "Raga kit"],
+      ["aga kit", "Alagar kit"],
       ["yderabad riyani td", "SS Hyderabad Briyani P Ltd Coimbatore"],
       ["eesho echnologies rivate imited", "Meesho Technologies Private Limited"],
       ["eesho", "Meesho"],
