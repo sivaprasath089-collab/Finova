@@ -279,7 +279,7 @@
       say(message,true);
       notify(message,true);
     }
-    finally{submit.disabled=false;}
+    finally{document.getElementById("authPassword").value="";password2.value="";submit.disabled=false;}
   });
   document.getElementById("signOutButton").addEventListener("click",async()=>{
     const {error}=await client.auth.signOut();if(error){say(error.message,true);return;}window.FINOVA_USER_ID=null;showGate();setMode("signin");
