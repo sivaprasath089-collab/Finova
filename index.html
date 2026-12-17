@@ -197,7 +197,7 @@
     <header class="chat-header"><div class="chat-avatar">F<span>✦</span></div><div class="chat-heading"><strong>FINOVA Assistant</strong><span><i></i> Smart money companion · Your account data</span></div><button id="chatClear" class="chat-clear" type="button" aria-label="Clear chat history" title="Clear chat history">↺</button><button id="chatClose" class="chat-close" aria-label="Close assistant">×</button></header>
     <div class="chat-trust-note">FREE LOCAL ASSISTANT · Analyses only your FINOVA account data</div>
     <div class="chat-messages" id="chatMessages" aria-live="polite"><div class="chat-message bot-message"><div class="message-avatar">F</div><div class="message-bubble"><strong>Hey! I'm FINOVA.</strong><p>I'm your free finance assistant. I can analyse the income, expenses, budgets and savings goals recorded in your account. Ask me anything about your money.</p></div></div></div>
-    <div class="chat-quick-prompts" id="chatQuickPrompts"><button data-prompt="Show my financial summary">My summary</button><button data-prompt="Where does most of my money go?">Top spending</button><button data-prompt="Show my budget status">Budget status</button><button data-prompt="How is my savings goal progressing?">Savings goal</button></div>
+    <div class="chat-quick-prompts" id="chatQuickPrompts"><button data-prompt="Show my financial summary">My summary</button><button data-prompt="How much did I earn and spend this month?">Income &amp; spending</button><button data-prompt="Where does most of my money go?">Top spending</button><button data-prompt="Compare this month with last month">Month comparison</button><button data-prompt="Show my budget status">Budget status</button><button data-prompt="How is my savings goal progressing?">Savings goal</button></div>
     <form class="chat-composer" id="chatForm"><input id="chatInput" autocomplete="off" maxlength="300" placeholder="Ask about your balance, expenses or savings…" aria-label="Message FINOVA assistant"><button type="submit" aria-label="Send message">➤</button></form>
     <div class="chat-footnote">Free rule-based assistant · Not ChatGPT · Never share PINs, CVVs, OTPs or banking passwords.</div>
   </section>
@@ -241,7 +241,7 @@
  </form>
 </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=finova-delete-action-fix-20261217"></script>
+  <script src="script.js?v=finova-brain-v8-chat-20261217"></script>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>if(window.supabase && window.FINOVA_CONFIG && window.FINOVA_CONFIG.supabaseUrl && !window.FINOVA_CONFIG.supabaseUrl.includes("YOUR_PROJECT_REF")) window.finovaSupabase=window.supabase.createClient(window.FINOVA_CONFIG.supabaseUrl,window.FINOVA_CONFIG.supabaseAnonKey);</script>
