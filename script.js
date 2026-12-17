@@ -213,7 +213,12 @@ function openEditTransaction(id){
   form.elements.name.value=item.name;
   form.elements.amount.value=item.amount;
   form.elements.type.value=item.type;
+  // Rebuild category options for the selected transaction type before restoring its category.
+  renderCategoryControls();
   form.elements.category.value=item.category;
+  if(form.elements.category.value!==item.category){
+    showToast("The original category is not available for this transaction type. Please check Categories.");
+  }
   document.querySelector("#transactionForm .dialog-heading h2").textContent="Edit transaction";
   form.querySelector('button[type="submit"]').textContent="Save changes";
   if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
