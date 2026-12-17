@@ -287,9 +287,11 @@
       return '<tr class="'+(duplicate?'upi-row-duplicate':'')+'"><td>'+esc(new Date(row.occurred_at).toLocaleDateString("en-IN"))+'</td><td>'+esc(row.name)+'</td><td>'+esc(row.type)+'</td><td>₹'+Number(row.amount).toLocaleString("en-IN",{maximumFractionDigits:2})+'</td><td class="'+(duplicate?'upi-status-duplicate':'upi-status-new')+'">'+(duplicate?'Possible duplicate':'Ready')+'</td></tr>';
     }).join("");
     $("upiPreviewCount").textContent=previewRows.length+" transactions · "+fresh+" ready · "+duplicates+" possible duplicates";
-    $("upiImportBtn").disabled=fresh===0;$("upiPreviewWrap").hidden=false;status("Preview only. Nothing has been saved yet.");
+    $("upiImportBtn").disabled=fresh===0;
+    const repairButton=$("upiRepairBtn");if(repairButton)repairButton.disabled=previewRows.length===0;
+    $("upiPreviewWrap").hidden=false;status("Preview only. Nothing has been saved yet.");
   }
-  fileInput.addEventListener("change",()=>{const file=fileInput.files?.[0];previewRows=[];$("upiPreviewWrap").hidden=true;$("upiPreviewBtn").disabled=!file;
+  fileInput.addEventListener("change",()=>{const file=fileInput.files?.[0];previewRows=[];$("upiPreviewWrap").hidden=true;$("upiPreviewBtn").disabled=!file;if($("upiRepairBtn"))$("upiRepairBtn").disabled=true;
     $("upiFileName").textContent=file?file.name+" · "+Math.ceil(file.size/1024)+" KB":"No file selected";
     status(file?"Ready to read this statement locally.":"Choose a statement file to begin.");});
   $("upiPreviewBtn").addEventListener("click",async()=>{
@@ -381,6 +383,8 @@
     fill("upiRecipientCount",recipients.length+" recipients");
     if(body)body.innerHTML=recipients.length?recipients.slice(0,30).map(g=>'<tr><td>'+analyticsEscape(g.name)+'</td><td>'+g.count+'</td><td>'+moneyINR(g.total)+'</td><td>'+moneyINR(g.total/g.count)+'</td></tr>').join(""):'<tr><td colspan="4">No outgoing recipient names could be extracted from the saved descriptions.</td></tr>';
     fill("upiSenderCount",senders.length+" senders");
+    fill("upiSenderPeopleCount",String(senders.length));
+    fill("upiSenderPeopleMeta",senders.length+" unique sender"+(senders.length===1?"":"s")+" identified");
     fill("upiTopSender",senders[0]?.name||"—");
     fill("upiTopSenderMeta",senders[0]?senders[0].count+" payment"+(senders[0].count===1?"":"s")+" · "+moneyINR(senders[0].total):"No sender name extracted");
     if(senderBody)senderBody.innerHTML=senders.length?senders.slice(0,30).map(g=>'<tr><td>'+analyticsEscape(g.name)+'</td><td>'+g.count+'</td><td>'+moneyINR(g.total)+'</td><td>'+moneyINR(g.total/g.count)+'</td></tr>').join(""):'<tr><td colspan="4">No incoming sender names could be extracted. Check whether the statement includes received/credited-from descriptions.</td></tr>';
@@ -394,6 +398,19 @@
   document.addEventListener("finova:data-loaded",renderUPIAnalytics);
   renderUPIAnalytics();
 
+  $("upiRepairBtn")?.addEventListener("click",async()=>{
+    const button=$("upiRepairBtn");if(button.disabled||!previewRows.length)return;
+    if(!window.confirm("Repair only missing or 'undefined' saved descriptions by matching each existing transaction to exactly one statement row with the same date, amount and debit/credit type? No transactions will be added and no financial values will be changed."))return;
+    button.disabled=true;status("Safely matching preview rows to existing transactions…");
+    try{
+      if(!window.FINOVA_DB?.repairTransactionDescriptions)throw new Error("Safe repair is unavailable. Refresh FINOVA and try again.");
+      const result=await window.FINOVA_DB.repairTransactionDescriptions(previewRows);
+      await window.FINOVA_DB.refreshAccountData();
+      status("Description repair complete: "+result.repaired+" repaired, "+result.ambiguous+" skipped as ambiguous, "+result.unmatched+" unmatched. "+result.remainingMissing+" missing descriptions remain.");
+      button.textContent="Repair complete · "+result.repaired;
+      document.dispatchEvent(new CustomEvent("finova:transaction-added"));
+    }catch(error){status("Repair failed: "+(error.message||"Please try again."));button.disabled=false;}
+  });
   $("upiImportBtn").addEventListener("click",async()=>{
     const button=$("upiImportBtn");if(button.disabled||!previewRows.length)return;
     if(!window.confirm("Import the valid statement rows into this signed-in FINOVA account? Existing records will not be deleted. Possible duplicates will be skipped."))return;
