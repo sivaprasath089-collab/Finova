@@ -74,7 +74,8 @@
   const setProfileEditing=editing=>{
     const controls=[...profileForm.querySelectorAll("input,select")].filter(el=>!["profileEmail"].includes(el.id));
     controls.forEach(el=>{if(el.id==="profilePhotoInput")el.disabled=!editing;else if(el.tagName==="SELECT"||el.type==="file")el.disabled=!editing;else el.readOnly=!editing;});
-    const save=document.getElementById("profileSave"),edit=document.getElementById("profileEdit");
+    const save=document.getElementById("profileSave"),edit=document.getElementById("profileEdit"),removePhoto=document.getElementById("profilePhotoRemove");
+    if(removePhoto)removePhoto.disabled=!editing;
     if(save)save.hidden=!editing;
     if(edit)edit.hidden=editing;
   };
