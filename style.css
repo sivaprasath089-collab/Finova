@@ -391,3 +391,37 @@ body.light-theme .chat-ai-consent strong{color:#71572a}
 
 /* UPI statement importer */
 .upi-tracker{margin:18px 0;padding:22px}.upi-tag{font-size:8px;letter-spacing:1px;color:var(--gold-light);border:1px solid #5b4d31;border-radius:20px;padding:6px 9px}.upi-import-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:13px;margin:18px 0}.upi-file-label{display:grid;gap:8px;align-content:center;min-height:92px;padding:17px;border:1px dashed #74613b;border-radius:9px;background:#201f18;cursor:pointer}.upi-file-label strong{color:var(--gold-light);font-size:11px}.upi-file-label span{color:var(--muted);font-size:9px}.upi-file-label input{font-size:9px;color:var(--muted);max-width:100%}.upi-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.upi-options label{display:grid;gap:7px;color:#b9bbae;font-size:9px}.upi-actions,.upi-preview-head{display:flex;align-items:center;gap:12px;justify-content:space-between}.upi-actions #upiStatus{color:var(--muted);font-size:9px}.upi-preview-wrap{margin-top:18px;border-top:1px solid var(--line);padding-top:15px}.upi-preview-head{margin-bottom:10px}.upi-preview-head strong{font:600 11px var(--display)}.upi-table-scroll{overflow:auto;max-height:340px}.upi-table{width:100%;border-collapse:collapse;font-size:9px;text-align:left}.upi-table th,.upi-table td{padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.upi-table th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}.upi-table td:nth-child(2){white-space:normal;min-width:150px}.upi-row-duplicate{opacity:.55}.upi-status-new{color:var(--green)}.upi-status-duplicate{color:var(--rose)}.upi-privacy{margin:14px 0 0;color:#777c70;font-size:8px;line-height:1.6}@media(max-width:650px){.upi-import-grid,.upi-options{grid-template-columns:1fr}.upi-actions{align-items:flex-start;flex-direction:column}.upi-actions #upiStatus{line-height:1.5}}
+
+
+/* FINOVA UPI people and repeat-payment analytics */
+.upi-analytics{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
+.upi-analytics-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:16px}
+.upi-analytics-heading h3{font:700 18px var(--display);margin:5px 0}
+.upi-analytics-heading p,.upi-analytics-panel-head p{margin:4px 0 0;color:var(--muted);font-size:9px;line-height:1.5}
+.upi-period-label{display:grid;gap:6px;min-width:155px;color:var(--muted);font-size:9px}
+.upi-analytics-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.upi-analytics-metrics article{min-width:0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#1a1c17}
+.upi-analytics-metrics article span,.upi-analytics-metrics article small{display:block;color:var(--muted);font-size:9px}
+.upi-analytics-metrics article strong{display:block;margin:8px 0 5px;color:var(--gold-light);font:750 19px var(--display);overflow-wrap:anywhere}
+.upi-analytics-metrics article small{font-size:8px}
+.upi-analytics-columns{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-top:12px}
+.upi-analytics-panel{min-width:0;padding:15px;border:1px solid var(--line);border-radius:11px;background:#171a16}
+.upi-analytics-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.upi-analytics-panel-head h4{margin:0;font:650 12px var(--display)}
+.upi-analytics-panel-head>span{color:var(--gold-light);font-size:8px;white-space:nowrap}
+.upi-recipient-table-wrap{overflow:auto}
+.upi-recipient-table{width:100%;border-collapse:collapse;text-align:left;font-size:9px}
+.upi-recipient-table th,.upi-recipient-table td{padding:10px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.upi-recipient-table th{color:var(--muted);font-weight:600}
+.upi-recipient-table td:first-child{white-space:normal;min-width:110px;font-weight:650}
+.upi-recipient-table td:nth-child(n+2){font-variant-numeric:tabular-nums}
+.upi-repeat-list{display:grid;gap:8px}
+.upi-repeat-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#20221c}
+.upi-repeat-item strong,.upi-repeat-item span{display:block;min-width:0;overflow-wrap:anywhere}
+.upi-repeat-item strong{font-size:9px}
+.upi-repeat-item span{margin-top:3px;color:var(--muted);font-size:8px}
+.upi-repeat-item b{color:var(--gold-light);font-size:9px;white-space:nowrap}
+.upi-repeat-list>p,.upi-analytics-note{color:var(--muted);font-size:9px;line-height:1.55}
+.upi-analytics-note{margin:12px 0 0;font-size:8px}
+@media(max-width:760px){.upi-analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.upi-analytics-columns{grid-template-columns:1fr}}
+@media(max-width:520px){.upi-analytics-heading{flex-direction:column}.upi-period-label{width:100%}.upi-analytics-metrics article{padding:11px}.upi-analytics-metrics article strong{font-size:17px}.upi-analytics-panel{padding:11px}}
