@@ -112,6 +112,33 @@
     if(!out.length)throw new Error("PDF text was readable, but its transaction table layout wasn't recognised. Try downloading the statement as CSV or Excel.");
     return out;
   }
+  async function readScannedPDF(pdf,forcedType) {
+    const statusEl=$("upiStatus");
+    if(!window.Tesseract){
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        script.onload=()=>window.Tesseract?resolve():reject(new Error("OCR engine did not initialise."));
+        script.onerror=()=>reject(new Error("Could not load the OCR engine. Check your internet connection and retry."));
+        document.head.appendChild(script);
+      });
+    }
+    const recognised=[];
+    for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+      statusEl.textContent="Scanned PDF detected. Reading page "+pageNo+" of "+pdf.numPages+" with on-device OCR…";
+      const page=await pdf.getPage(pageNo);
+      const viewport=page.getViewport({scale:2});
+      const canvas=document.createElement("canvas");
+      const context=canvas.getContext("2d",{willReadFrequently:true});
+      canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+      await page.render({canvasContext:context,viewport}).promise;
+      const result=await window.Tesseract.recognize(canvas,"eng");
+      recognised.push(result.data.text||"");
+      canvas.width=0;canvas.height=0;
+    }
+    if(!recognised.join("\n").trim())throw new Error("OCR could not read text from this PDF. Try a clearer scan or download CSV/Excel.");
+    return parsePDFText(recognised.join("\n"),forcedType);
+  }
   async function readFile(file,forcedType) {
     const ext=(file.name.split(".").pop()||"").toLowerCase();
     if(["csv","txt","tsv"].includes(ext)){
@@ -146,7 +173,7 @@
         content.items.forEach(item=>{if(!item.str||!item.str.trim())return;const y=Math.round(item.transform[5]);if(!buckets.has(y))buckets.set(y,[]);buckets.get(y).push({x:item.transform[4],text:item.str});});
         all+=[...buckets.entries()].sort((a,b)=>b[0]-a[0]).map(([,items])=>items.sort((a,b)=>a.x-b.x).map(x=>x.text).join(" ")).join("\n")+"\n";
       }
-      return parsePDFText(all,forcedType);
+      try { return parsePDFText(all,forcedType); }\n      catch (textPdfError) { return readScannedPDF(pdf,forcedType); }
     }
     throw new Error("Unsupported file type. Choose CSV, TXT, PDF, Excel (.xlsx/.xls), OFX or QIF.");
   }
