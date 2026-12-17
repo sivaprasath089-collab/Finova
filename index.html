@@ -139,7 +139,7 @@
             <div class="upi-options"><label>Default category<select id="upiCategory" class="form-field"><option value="UPI transfers">UPI transfers</option><option value="Food & dining">Food &amp; dining</option><option value="Shopping">Shopping</option><option value="Bills">Bills</option><option value="Travel">Travel</option><option value="Education">Education</option><option value="Other">Other</option></select></label><label>Rows to import<select id="upiType" class="form-field"><option value="auto">Detect debit / credit</option><option value="expense">Treat all as expenses</option><option value="income">Treat all as income</option></select></label></div>
           </div>
           <div class="upi-actions"><button class="primary-button" id="upiPreviewBtn" type="button" disabled>Preview statement</button><span id="upiStatus" role="status" aria-live="polite">Your statement stays in this browser until you confirm an import.</span></div>
-          <div id="upiPreviewWrap" class="upi-preview-wrap" hidden><div class="upi-preview-head"><strong id="upiPreviewCount">Preview</strong><button class="subtle-button" id="upiImportBtn" type="button" disabled>Import valid rows →</button></div><div class="upi-table-scroll"><table class="upi-table"><thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody id="upiPreviewRows"></tbody></table></div></div>
+          <div id="upiPreviewWrap" class="upi-preview-wrap" hidden><div class="upi-preview-head"><strong id="upiPreviewCount">Preview</strong><div class="upi-preview-actions"><button class="subtle-button" id="upiRepairBtn" type="button" disabled>Repair saved descriptions</button><button class="subtle-button" id="upiImportBtn" type="button" disabled>Import valid rows →</button></div></div><div class="upi-table-scroll"><table class="upi-table"><thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody id="upiPreviewRows"></tbody></table></div></div>
           <div class="upi-analytics" id="upiAnalytics">
             <div class="upi-analytics-heading"><div><div class="eyebrow">PAYMENT BEHAVIOUR</div><h3>Your UPI spending analytics</h3><p>See how often you send money, who receives it and which people you pay repeatedly.</p></div><label class="upi-period-label">Period<select id="upiAnalyticsPeriod" class="form-field"><option value="all">All recorded time</option><option value="month">This month</option><option value="30">Last 30 days</option></select></label></div>
             <div class="upi-analytics-metrics">
@@ -147,7 +147,7 @@
               <article><span>People paid</span><strong id="upiPeopleCount">0</strong><small>Unique recipients identified</small></article>
               <article><span>Most paid person</span><strong id="upiTopPerson">—</strong><small id="upiTopPersonMeta">No recipient data yet</small></article>
               <article><span>Money received</span><strong id="upiReceivedTotal">₹0</strong><small id="upiReceivedCount">0 incoming payments</small></article>
-              <article><span>Top sender</span><strong id="upiTopSender">—</strong><small id="upiTopSenderMeta">No sender data yet</small></article><article><span>People who sent you money</span><strong id="upiTopSender">—</strong><small id="upiTopSenderMeta">No sender data yet</small></article>
+              <article><span>Top sender</span><strong id="upiTopSender">—</strong><small id="upiTopSenderMeta">No sender data yet</small></article><article><span>People who sent you money</span><strong id="upiSenderPeopleCount">0</strong><small id="upiSenderPeopleMeta">0 unique senders identified</small></article>
             </div>
             <div class="upi-analytics-columns">
               <section class="upi-analytics-panel"><div class="upi-analytics-panel-head"><div><h4>Who you pay</h4><p>Ranked by number of payments</p></div><span id="upiRecipientCount">0 recipients</span></div><div class="upi-recipient-table-wrap"><table class="upi-recipient-table"><thead><tr><th>Person / payee</th><th>Times paid</th><th>Total sent</th><th>Average</th></tr></thead><tbody id="upiRecipientRows"><tr><td colspan="4">Import a statement to see recipient insights.</td></tr></tbody></table></div></section>
@@ -280,8 +280,8 @@
   <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-  <script src="auth.js?v=upi-description-mapping-fix-20261217"></script>
-  <script src="upi-tracker.js?v=sender-recipient-analytics-fix-20261217b"></script>
+  <script src="auth.js?v=upi-safe-description-repair-20261217"></script>
+  <script src="upi-tracker.js?v=upi-safe-description-repair-20261217"></script>
   <script src="exit.js?v=finova-password-mask-20261217"></script>
 </body>
 </html>
