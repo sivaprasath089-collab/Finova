@@ -406,7 +406,8 @@
       if(!window.FINOVA_DB?.repairTransactionDescriptions)throw new Error("Safe repair is unavailable. Refresh FINOVA and try again.");
       const result=await window.FINOVA_DB.repairTransactionDescriptions(previewRows);
       await window.FINOVA_DB.refreshAccountData();
-      status("Description repair complete: "+result.repaired+" repaired, "+result.ambiguous+" skipped as ambiguous, "+result.unmatched+" unmatched. "+result.remainingMissing+" missing descriptions remain.");
+      status("Description repair complete: "+result.repaired+" repaired, "+result.ambiguous+" skipped as ambiguous, "+result.unmatched+" unmatched. "+result.remainingMissing+" missing descriptions remain. Import is disabled to prevent accidental duplicates.");
+      $("upiImportBtn").disabled=true;
       button.textContent="Repair complete · "+result.repaired;
       document.dispatchEvent(new CustomEvent("finova:transaction-added"));
     }catch(error){status("Repair failed: "+(error.message||"Please try again."));button.disabled=false;}
