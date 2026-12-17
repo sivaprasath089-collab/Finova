@@ -39,7 +39,9 @@
   const showGate=()=>{gate.hidden=false;app.hidden=true;};
   const showApp=async user=>{
     try{
+      window.FINOVA_USER_ID=user.id;
       await loadUserData(user.id);
+      document.dispatchEvent(new CustomEvent("finova:account-ready"));
       gate.hidden=true;app.hidden=false;
       const email=String(user.email||"");
       const metadata=user.user_metadata||{};
@@ -131,7 +133,7 @@
     finally{submit.disabled=false;}
   });
   document.getElementById("signOutButton").addEventListener("click",async()=>{
-    const {error}=await client.auth.signOut();if(error){say(error.message,true);return;}showGate();setMode("signin");
+    const {error}=await client.auth.signOut();if(error){say(error.message,true);return;}window.FINOVA_USER_ID=null;showGate();setMode("signin");
   });
   window.FINOVA_DB={
     async listCategories(){
