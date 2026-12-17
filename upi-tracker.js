@@ -236,24 +236,36 @@
   const analyticsIds=["upiSentTotal","upiSentCount","upiPeopleCount","upiTopPerson","upiTopPersonMeta","upiReceivedTotal","upiReceivedCount","upiRecipientCount","upiRecipientRows","upiRepeatPeople","upiAnalyticsNote"];
   const moneyINR=value=>"₹"+Number(value||0).toLocaleString("en-IN",{maximumFractionDigits:2});
   const analyticsEscape=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  function identifyPayment(description){
+  function identifyPayment(description,type){
     const raw=String(description||"").replace(/\s+/g," ").trim();
     if(!raw)return null;
-    let m=raw.match(/^(?:upi\s*[-:/|]?\s*)?(?:paid\s+to|payment\s+to|sent\s+to|transfer\s+to|debit\s+to)\s+(.+?)$/i);
-    let direction="expense";
-    if(!m){m=raw.match(/^(?:upi\s*[-:/|]?\s*)?(?:received\s+from|credited\s+from|received\s+via\s+upi)\s+(.+?)$/i);direction="income";}
-    if(!m && /\bupi\b|\bvpa\b|@(?:ok|ybl|ibl|axl|paytm|apl|sbi|hdfc|icici)/i.test(raw)){
-      const parts=raw.split(/[|/]/).map(x=>x.trim()).filter(Boolean);
-      const candidate=parts.find(x=>/@/.test(x))||parts.find(x=>/^[A-Z][A-Z .]{2,}$/.test(x)&&!/^(UPI|PAYMENT|TRANSFER|DR|CR)$/.test(x));
-      if(candidate)m=[null,candidate];
-      direction=/\b(?:received|credit|cr)\b/i.test(raw)?"income":"expense";
+    const isCredit=/\b(?:received|credit|credited|cr|deposit|refund)\b/i.test(raw);
+    const direction=type==="income"||isCredit?"income":"expense";
+    let person="";
+    const patterns=[
+      /(?:paid\s+to|payment\s+to|sent\s+to|transfer(?:red)?\s+to|debit(?:ed)?\s+to|to)\s+(.+?)(?:\s+(?:via|using|on)\s+(?:upi|gpay|google\s*pay|phonepe|paytm).*)?$/i,
+      /(?:received\s+from|credited\s+from|credit\s+from)\s+(.+?)(?:\s+(?:via|using)\s+upi.*)?$/i,
+      /(?:UPI|VPA)[\/:\-\s]+(?:DR|CR|P2A|P2P)?[\/:\-\s]*[A-Z0-9]{4,}[\/:\-\s]+([^\/|]+)(?:[\/|]|$)/i
+    ];
+    for(const pattern of patterns){const m=raw.match(pattern);if(m&&m[1]){person=m[1].trim();break;}}
+    if(!person){
+      const segments=raw.split(/[\/|]/).map(x=>x.trim()).filter(Boolean);
+      const candidates=segments.filter(x=>
+        !/^(UPI|VPA|DR|CR|P2A|P2P|IMPS|NEFT|RTGS|PAYMENT|TRANSFER|DEBIT|CREDIT)$/i.test(x)&&
+        !/^\d{4,}$/.test(x)&&
+        !/@(?:ok|ybl|ibl|axl|paytm|apl|sbi|hdfc|icici|oksbi)/i.test(x)&&
+        !/^(?:REF|RRN|UTR|TXN|ID)[\s:#-]*[A-Z0-9]+$/i.test(x)
+      );
+      const candidate=candidates.find(x=>/[A-Za-z]{3,}/.test(x)&&!/\b(?:bank|branch|balance|account|mobile|upi ref|transaction id)\b/i.test(x));
+      if(candidate&&(/\bUPI\b|\bVPA\b|@/.test(raw)))person=candidate;
     }
-    if(!m)return null;
-    let person=String(m[1]||"").replace(/\s+(?:via|using|from)\s+(?:upi|gpay|google pay|phonepe|paytm).*$/i,"")
-      .replace(/\s+(?:state bank of india|hdfc bank|icici bank|axis bank|sbi)\s*$/i,"")
-      .replace(/\b(?:upi ref(?:erence)?|utr|rrn)\s*[:#-].*$/i,"")
-      .replace(/\s+[0-9]{8,}$/,"").replace(/^[*\-:| ]+|[*\-:| ]+$/g,"").trim();
-    if(!person)return null;
+    person=person
+      .replace(/^\s*(?:UPI|VPA|DR|CR|P2A|P2P)[\s:/-]*/i,"")
+      .replace(/\s+(?:via|using|from)\s+(?:upi|gpay|google pay|phonepe|paytm).*$/i,"")
+      .replace(/\b(?:UPI\s*)?(?:REF(?:ERENCE)?|RRN|UTR|TXN(?:\s*ID)?)\s*[:#-].*$/i,"")
+      .replace(/\s+[0-9]{8,}$/,"")
+      .replace(/^[*\-:| ]+|[*\-:| ]+$/g,"").trim();
+    if(!person||/^(UPI|VPA|PAYMENT|TRANSFER|DEBIT|CREDIT)$/i.test(person))person="";
     return {person:person.slice(0,90),direction};
   }
   function analyticsDate(t){const raw=t.occurredAt||t.occurred_at||t.date;const d=raw?new Date(raw):null;return d&&!Number.isNaN(d.getTime())?d:null;}
@@ -264,24 +276,26 @@
     const start=new Date(now.getFullYear(),now.getMonth(),1);
     if(period==="30")start.setTime(now.getTime()-30*86400000);
     const tx=all.filter(t=>{const d=analyticsDate(t);return period==="all"||!!d&&d>=start&&d<=now;});
-    const sent=tx.filter(t=>t.type==="expense"&&identifyPayment(t.name)?.direction==="expense");
-    const received=tx.filter(t=>t.type==="income"&&identifyPayment(t.name)?.direction==="income");
+    const isUPIRow=t=>/upi/i.test(String(t.category||""))||/\bupi\b|\bvpa\b|phonepe|google\s*pay|gpay|paytm/i.test(String(t.name||""));
+    const upiRows=tx.filter(isUPIRow);
+    const sent=upiRows.filter(t=>t.type==="expense");
+    const received=upiRows.filter(t=>t.type==="income");
     const sum=rows=>rows.reduce((n,t)=>n+Math.abs(Number(t.amount)||0),0);
     const groups=new Map();
-    sent.forEach(t=>{const who=identifyPayment(t.name)?.person;if(!who)return;const k=who.toLocaleLowerCase();if(!groups.has(k))groups.set(k,{name:who,count:0,total:0,last:null});const g=groups.get(k);g.count++;g.total+=Math.abs(Number(t.amount)||0);const d=analyticsDate(t);if(d&&(!g.last||d>g.last))g.last=d;});
+    sent.forEach(t=>{const who=identifyPayment(t.name,t.type)?.person;if(!who)return;const k=who.toLocaleLowerCase();if(!groups.has(k))groups.set(k,{name:who,count:0,total:0,last:null});const g=groups.get(k);g.count++;g.total+=Math.abs(Number(t.amount)||0);const d=analyticsDate(t);if(d&&(!g.last||d>g.last))g.last=d;});
     const ranked=[...groups.values()].sort((a,b)=>b.count-a.count||b.total-a.total);
     $("upiSentTotal").textContent=moneyINR(sum(sent));
     $("upiSentCount").textContent=sent.length+" outgoing payment"+(sent.length===1?"":"s");
     $("upiPeopleCount").textContent=String(ranked.length);
     $("upiTopPerson").textContent=ranked[0]?.name||"—";
-    $("upiTopPersonMeta").textContent=ranked[0]?ranked[0].count+" payment"+(ranked[0].count===1?"":"s")+" · "+moneyINR(ranked[0].total):"No recipient identified";
+    $("upiTopPersonMeta").textContent=ranked[0]?ranked[0].count+" payment"+(ranked[0].count===1?"":"s")+" · "+moneyINR(ranked[0].total):"No recipient name could be extracted";
     $("upiReceivedTotal").textContent=moneyINR(sum(received));
     $("upiReceivedCount").textContent=received.length+" incoming payment"+(received.length===1?"":"s");
     $("upiRecipientCount").textContent=ranked.length+" recipients";
-    body.innerHTML=ranked.length?ranked.slice(0,20).map(g=>'<tr><td>'+analyticsEscape(g.name)+'</td><td>'+g.count+'</td><td>'+moneyINR(g.total)+'</td><td>'+moneyINR(g.total/g.count)+'</td></tr>').join(""):'<tr><td colspan="4">No identifiable outgoing UPI recipients in this period.</td></tr>';
+    body.innerHTML=ranked.length?ranked.slice(0,20).map(g=>'<tr><td>'+analyticsEscape(g.name)+'</td><td>'+g.count+'</td><td>'+moneyINR(g.total)+'</td><td>'+moneyINR(g.total/g.count)+'</td></tr>').join(""):'<tr><td colspan="4">UPI payments were found, but recipient names could not be reliably extracted from their descriptions.</td></tr>';
     const repeats=ranked.filter(g=>g.count>1).sort((a,b)=>b.count-a.count||b.total-a.total);
     $("upiRepeatPeople").innerHTML=repeats.length?repeats.slice(0,10).map(g=>'<div class="upi-repeat-item"><div><strong>'+analyticsEscape(g.name)+'</strong><span>'+moneyINR(g.total)+' total · average '+moneyINR(g.total/g.count)+'</span></div><b>'+g.count+' times</b></div>').join(""):'<p>No repeat recipients identified yet. A person appears here after at least two matching payments.</p>';
-    $("upiAnalyticsNote").textContent="Based on "+tx.length+" saved transaction"+(tx.length===1?"":"s")+" in this period. "+sent.length+" outgoing and "+received.length+" incoming rows matched identifiable UPI-style descriptions. Recipient matching uses statement narration and may not recognise every bank format.";
+    $("upiAnalyticsNote").textContent="Based on "+tx.length+" saved transactions; "+upiRows.length+" were identified as UPI-related using their category or narration. "+sent.length+" outgoing and "+received.length+" incoming UPI rows. Recipient names are inferred from narration and may need bank-specific refinement.";
   }
   $("upiAnalyticsPeriod")?.addEventListener("change",renderUPIAnalytics);
   document.addEventListener("finova:data-loaded",renderUPIAnalytics);
