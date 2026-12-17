@@ -406,7 +406,10 @@
         const candidates=previewGroups.get(k)||[];
         if(targets.length!==1||candidates.length!==1){if(candidates.length||targets.length>1)ambiguous+=targets.length;else unmatched+=targets.length;continue;}
         const target=targets[0],description=candidates[0].name;
-        const {data:updated,error}=await client.from("transactions").update({description}).eq("id",target.id).eq("user_id",user.id).or("description.is.null,description.eq.,description.eq.undefined,description.eq.null").select("id").maybeSingle();
+        let updateQuery=client.from("transactions").update({description}).eq("id",target.id).eq("user_id",user.id);
+        if(target.description===null)updateQuery=updateQuery.is("description",null);
+        else updateQuery=updateQuery.eq("description",target.description);
+        const {data:updated,error}=await updateQuery.select("id").maybeSingle();
         if(error)throw error;
         if(updated)repaired++;else unmatched++;
       }
