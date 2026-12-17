@@ -419,63 +419,56 @@ document.querySelectorAll(".nav-link").forEach(link=>{
 window.FINOVA_APP={setData(next){data={...EMPTY_DATA,...next};recalculateTotals();render();document.dispatchEvent(new CustomEvent("finova:data-loaded"));},getData(){return data;},openEditTransaction,deleteTransaction};
 render();
 
-/* FINOVA Assistant — free local finance chat with account-aware answers and local chat history. */
+/* FINOVA AI Assistant — authenticated Gemini chat through a Supabase Edge Function. */
 (function initFinovaAssistant(){
   const launcher=document.getElementById("chatLauncher"),panel=document.getElementById("chatPanel"),close=document.getElementById("chatClose");
   const clear=document.getElementById("chatClear"),form=document.getElementById("chatForm"),input=document.getElementById("chatInput"),messages=document.getElementById("chatMessages");
+  const consent=document.getElementById("chatFinanceConsent");
   if(!launcher||!panel||!form||!input||!messages)return;
-  let brainPromise=null,historyKey="finova-chat-history:guest",history=[],historyPromise=null,sending=false;
-  const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  function loadBrain(){
-    if(window.FINOVA_BRAIN)return Promise.resolve();
-    if(brainPromise)return brainPromise;
-    brainPromise=new Promise((resolve,reject)=>{
-      const script=document.createElement("script");
-      script.src=new URL("finova-brain.js?v=16",document.baseURI).href;
-      script.onload=()=>window.FINOVA_BRAIN?resolve():reject(new Error("Assistant engine did not initialise."));
-      script.onerror=()=>reject(new Error("Could not load the free assistant engine."));
-      document.head.append(script);
-    }).catch(error=>{brainPromise=null;throw error;});
-    return brainPromise;
-  }
-  function saveHistory(){
-    try{localStorage.setItem(historyKey,JSON.stringify(history.slice(-40)));}catch(error){}
-  }
-  function addMessage(text,who="bot",html="",persist=true){
+  let historyKey="finova-chat-history:guest",consentKey="finova-ai-finance-consent:guest",history=[],historyPromise=null,sending=false;
+  function saveHistory(){try{localStorage.setItem(historyKey,JSON.stringify(history.slice(-40)));}catch(error){}}
+  function addMessage(text,who="bot",persist=true){
     const row=document.createElement("div");row.className="chat-message "+(who==="user"?"user-message":"bot-message");
     const avatar=document.createElement("div");avatar.className="message-avatar";avatar.textContent=who==="user"?"S":"F";
     const bubble=document.createElement("div");bubble.className="message-bubble";
-    if(html)bubble.innerHTML=html;else{const p=document.createElement("p");p.textContent=text;bubble.append(p);}
+    const p=document.createElement("p");p.textContent=String(text||"");p.style.whiteSpace="pre-wrap";bubble.append(p);
     row.append(avatar,bubble);messages.append(row);messages.scrollTop=messages.scrollHeight;
-    if(persist){history.push({who,text:bubble.textContent||text});history=history.slice(-40);saveHistory();}
+    if(persist){history.push({who,text:String(text||"")});history=history.slice(-40);saveHistory();}
   }
   function prepareHistory(){
     if(historyPromise)return historyPromise;
     historyPromise=(async()=>{
       try{
-        const userResult=window.finovaSupabase?await window.finovaSupabase.auth.getUser():null;
+        const client=window.finovaSupabase;
+        const userResult=client?await client.auth.getUser():null;
         const userId=userResult?.data?.user?.id;
         historyKey="finova-chat-history:"+(userId||"guest");
+        consentKey="finova-ai-finance-consent:"+(userId||"guest");
+        if(consent)consent.checked=localStorage.getItem(consentKey)==="true";
         const stored=JSON.parse(localStorage.getItem(historyKey)||"[]");
         if(Array.isArray(stored)){
           history=stored.filter(item=>item&&["user","bot"].includes(item.who)&&typeof item.text==="string").slice(-40);
-          if(history.length){
-            messages.replaceChildren();
-            history.forEach(item=>addMessage(item.text,item.who,"",false));
-          }
+          if(history.length){messages.replaceChildren();history.forEach(item=>addMessage(item.text,item.who,false));}
         }
       }catch(error){history=[];}
     })();
     return historyPromise;
   }
-  function open(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");prepareHistory();loadBrain().catch(()=>{});input.focus();}
+  function open(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");prepareHistory();input.focus();}
   function shut(){panel.classList.remove("open");panel.setAttribute("aria-hidden","true");}
   launcher.addEventListener("click",()=>panel.classList.contains("open")?shut():open());
   close.addEventListener("click",shut);
+  consent?.addEventListener("change",async()=>{
+    await prepareHistory();
+    try{localStorage.setItem(consentKey,consent.checked?"true":"false");}catch(error){}
+    addMessage(consent.checked
+      ?"Personal finance context is enabled. A limited summary of your FINOVA records may be sent to Google Gemini with your messages."
+      :"Personal finance context is disabled. FINOVA will not fetch or send your account records to the AI provider.","bot");
+  });
   clear?.addEventListener("click",()=>{
     if(!window.confirm("Clear this device's FINOVA chat history? Your financial records will not be changed."))return;
     history=[];saveHistory();messages.replaceChildren();
-    addMessage("Chat cleared. Your financial records are untouched. What would you like to review?", "bot");
+    addMessage("Chat cleared. Your financial records are untouched. What would you like to talk about?","bot");
   });
   async function send(text){
     const clean=String(text||"").trim();if(!clean||sending)return;
@@ -483,15 +476,27 @@ render();
     await prepareHistory();
     addMessage(clean,"user");input.value="";
     const sendButton=form.querySelector('button[type="submit"]');sendButton.disabled=true;
-    const typing=document.createElement("div");typing.className="chat-typing";typing.textContent="FINOVA is checking your account data…";messages.append(typing);messages.scrollTop=messages.scrollHeight;
+    const typing=document.createElement("div");typing.className="chat-typing";typing.textContent="FINOVA AI is thinking…";messages.append(typing);messages.scrollTop=messages.scrollHeight;
     try{
-      await loadBrain();
-      const response=window.FINOVA_BRAIN.reply(clean,data,history.slice(0,-1));
-      typing.remove();addMessage("","bot",response);
+      const client=window.finovaSupabase;
+      if(!client)throw new Error("FINOVA is not connected to Supabase. Refresh the app and sign in again.");
+      const {data:sessionData,error:sessionError}=await client.auth.getSession();
+      if(sessionError)throw sessionError;
+      if(!sessionData?.session?.access_token)throw new Error("Your session has expired. Please sign in again.");
+      const {data:result,error}=await client.functions.invoke("finova-chat",{
+        body:{message:clean,history:history.slice(0,-1).slice(-12),includeFinanceContext:!!consent?.checked}
+      });
+      if(error){
+        let detail=error.message||"The AI service could not be reached.";
+        try{const payload=await error.context?.json();if(payload?.error)detail=payload.error;}catch(_){}
+        throw new Error(detail);
+      }
+      if(!result?.reply||typeof result.reply!=="string")throw new Error(result?.error||"The AI service returned an empty response.");
+      typing.remove();addMessage(result.reply,"bot");
     }catch(error){
       typing.remove();
-      addMessage("I couldn't load my local analysis engine. Please refresh FINOVA and try again. Your saved transactions are not affected.","bot");
-      console.error("FINOVA assistant:",error);
+      addMessage("I couldn't answer just now. "+(error.message||"Please try again in a moment."),"bot");
+      console.error("FINOVA AI assistant:",error);
     }finally{sending=false;sendButton.disabled=false;input.focus();}
   }
   form.addEventListener("submit",event=>{event.preventDefault();send(input.value);});
