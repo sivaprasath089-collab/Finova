@@ -46,8 +46,10 @@
     if(/(credit score|cibil|improve.*score)/.test(q))return "credit_score";
     if(/(debit card|credit card|difference between)/.test(q))return "card_difference";
     if(/(interest|compound|inflation|emergency fund|50.?30.?20|needs and wants)/.test(q))return "learn";
-    if(/(why|explain that|tell me more|how can i reduce it|what about it|what about that|and last month|then what)/.test(q))return lastIntent;
-    return "help";
+    // Only inherit context for clear follow-up wording. Unrelated questions must
+    // not accidentally receive an answer for the previous finance topic.
+    if(/^(why|why is that|why is it high|explain that|tell me more|how can i reduce it|what about it|what about that|and last month|then what|how so|can you explain)$/.test(q))return lastIntent;
+    return "unknown";
   }
   function reply(question, financeData, conversation=[]){
     const priorMessages=Array.isArray(conversation)?conversation:[];
@@ -91,7 +93,7 @@
     let title="",body="";
     switch(intent){
       case "greeting":
-        title="Hey! I'm FINOVA.";body="I'm your free, account-aware finance assistant. I can explain your recorded income, expenses, budgets, savings goal and spending patterns. What would you like to understand?";break;
+        title="Hello! Welcome to FINOVA.";body="It's lovely to help. I can explain the income, expenses, budgets, savings goals and spending patterns you've recorded in FINOVA. Please feel free to ask your question in your own words.";break;
       case "summary":
         title="Your FINOVA money snapshot";body="All recorded income: <b>"+money(totalIncome)+"</b><br>All recorded expenses: <b>"+money(totalExpense)+"</b><br>Recorded cash-flow difference: <b>"+money(balance)+"</b><br>This month's income: <b>"+money(monthIncome)+"</b><br>This month's expenses: <b>"+money(monthExpense)+"</b>. These totals include only transactions currently loaded in FINOVA.";break;
       case "expenses":
@@ -177,13 +179,17 @@
         else body="Separate needs from wants, keep a realistic emergency buffer and review interest and fees before taking credit.";
         break;
       }
+      case "help":
+        title="Of course — here's how I can help";
+        body="You can ask me things like:<br>• <b>What is my balance?</b><br>• <b>How much did I spend this month?</b><br>• <b>Where does most of my money go?</b><br>• <b>Show my budget status.</b><br>• <b>How is my savings goal progressing?</b><br>• <b>Explain compound interest.</b><br><br>I'll answer using the information recorded in your FINOVA account. I don't connect to banks or provide live market information.";
+        break;
       default:
-        title="Here's what I can help with";
-        body="Try asking:<br>• <b>What is my balance?</b><br>• <b>How much did I spend this month?</b><br>• <b>Where does most of my money go?</b><br>• <b>Show my budget status.</b><br>• <b>How is my savings goal progressing?</b><br>• <b>Explain compound interest.</b><br><br>I analyse the data recorded in your FINOVA account. I don't connect to banks or provide live offers.";
+        title="I'm sorry, I can't find that information";
+        body="I'd be happy to help, but I can't see information about that in the FINOVA features or account data currently available to me. I don't want to guess or give you an inaccurate answer.<br><br>I'm best at helping with your recorded income, expenses, spending categories, budgets and savings goals, as well as basic money concepts. Could you please rephrase your question or ask me about one of those topics?";
     }
     if(intent!=="help")lastIntent=intent;
     if(matchedCategory)lastCategory=matchedCategory.name;
-    return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V5 · FREE LOCAL FINANCIAL ASSISTANT</span>";
+    return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V6 · FREE LOCAL FINANCIAL ASSISTANT</span>";
   }
-  window.FINOVA_BRAIN={reply,getIntent,version:"5.0.0"};
+  window.FINOVA_BRAIN={reply,getIntent,version:"6.0.0"};
 })();
