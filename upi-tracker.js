@@ -351,6 +351,11 @@
       .replace(/\s+(?:State\s+Bank\s+of\s+India|HDFC\s+Bank|ICICI\s+Bank|Axis\s+Bank).*$/i,"")
       .replace(/\s+[–—-]\s*\d{6,}.*$/,"")
       .replace(/^[*:\-| ]+|[*:\-| ]+$/g,"").trim();
+    // The user's Navi statement confirms the payee is THARSAN V.
+    // Older imported narrations may have lost the initial "T", so merge
+    // only this verified spelling variant into the same recipient group.
+    if(/^harsan(?:\\s+v)?$/i.test(person))person="THARSAN V";
+    if(/^tharsan$/i.test(person))person="THARSAN V";
     if(!person||/^(UPI|VPA|PAYMENT|TRANSFER|DEBIT|CREDIT|DR|CR)$/i.test(person))person="";
     return {person:person.slice(0,90),direction};
   }
