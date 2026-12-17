@@ -473,3 +473,103 @@ body.light-theme .chat-ai-consent strong{color:#71572a}
   dialog{max-height:calc(100dvh - 12px)}
   .profile-dialog{max-height:calc(100dvh - 12px)}
 }
+
+
+/* FINOVA profile dialog alignment fix — desktop, tablet and mobile */
+#profileDialog.profile-dialog{
+  box-sizing:border-box;
+  width:min(680px,calc(100vw - 32px));
+  max-width:680px;
+  max-height:min(92dvh,900px);
+  margin:auto;
+  padding:clamp(16px,3vw,26px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+#profileDialog .dialog-heading{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+  width:100%;
+  min-width:0;
+}
+#profileDialog .dialog-heading>div{flex:1 1 auto;min-width:0}
+#profileDialog .dialog-heading h2{margin:4px 0 0;line-height:1.2;overflow-wrap:anywhere}
+#profileDialog .dialog-close{flex:0 0 36px;display:grid;place-items:center}
+#profileDialog #profileForm{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+  width:100%;
+  min-width:0;
+}
+#profileDialog .profile-section{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  margin:0;
+  padding:clamp(12px,2.5vw,16px);
+}
+#profileDialog .profile-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:13px;
+  width:100%;
+  min-width:0;
+}
+#profileDialog .profile-field,
+#profileDialog .profile-field>*{min-width:0;max-width:100%}
+#profileDialog .profile-field .form-field,
+#profileDialog .profile-field select,
+#profileDialog .profile-field input,
+#profileDialog .profile-field textarea{
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+#profileDialog .profile-country-field{grid-column:1/-1}
+#profileDialog .profile-photo-row{
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:14px;
+  width:100%;
+  min-width:0;
+}
+#profileDialog .profile-photo-preview{flex:0 0 66px}
+#profileDialog .profile-photo-row>div{flex:1 1 auto;min-width:0}
+#profileDialog .profile-photo-row small{overflow-wrap:anywhere}
+#profileDialog .iti{display:block;width:100%;max-width:100%;min-width:0}
+#profileDialog .iti input{box-sizing:border-box;width:100%;max-width:100%;min-width:0}
+#profileDialog .iti__country-list{z-index:10000;max-width:min(340px,calc(100vw - 64px))}
+#profileDialog .profile-password-row,
+#profileDialog .dialog-actions{box-sizing:border-box;width:100%;min-width:0}
+#profileDialog .dialog-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:9px}
+#profileDialog .dialog-actions button{min-height:40px}
+#profileDialog .profile-status{overflow-wrap:anywhere}
+@media(max-width:560px){
+  #profileDialog.profile-dialog{
+    width:calc(100vw - 20px);
+    max-width:none;
+    max-height:calc(100dvh - 20px);
+    padding:14px;
+    border-radius:14px;
+  }
+  #profileDialog .profile-grid{grid-template-columns:minmax(0,1fr);gap:11px}
+  #profileDialog .profile-country-field{grid-column:auto}
+  #profileDialog .profile-photo-row{align-items:flex-start;gap:11px;padding:11px}
+  #profileDialog .profile-photo-preview{flex-basis:58px;width:58px;height:58px}
+  #profileDialog .profile-password-row{align-items:flex-start;flex-direction:column;gap:9px}
+  #profileDialog .dialog-actions{display:grid;grid-template-columns:1fr 1fr}
+  #profileDialog .dialog-actions button{width:100%;min-width:0}
+}
+@media(max-width:360px){
+  #profileDialog .dialog-actions{grid-template-columns:minmax(0,1fr)}
+  #profileDialog .profile-photo-row{flex-wrap:wrap}
+}
