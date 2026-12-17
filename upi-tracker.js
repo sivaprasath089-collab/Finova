@@ -114,14 +114,21 @@
   }
   async function readFile(file,forcedType) {
     const ext=(file.name.split(".").pop()||"").toLowerCase();
-    if(ext==="csv"||ext==="txt"){
+    if(["csv","txt","tsv"].includes(ext)){
       const text=await file.text();
-      if(ext==="txt"&&/^\s*OFXHEADER:/i.test(text))return parseOFX(text,forcedType);
-      if(ext==="txt"&&/^\s*!Type:/i.test(text))return parseQIF(text,forcedType);
+      if(/^\s*OFXHEADER:/i.test(text))return parseOFX(text,forcedType);
+      if(/^\s*!Type:/i.test(text))return parseQIF(text,forcedType);
       return mapMatrix(parseDelimited(text.replace(/^\uFEFF/,"")),forcedType);
     }
-    if(ext==="ofx")return parseOFX(await file.text(),forcedType);
+    if(ext==="ofx"||ext==="qfx")return parseOFX(await file.text(),forcedType);
     if(ext==="qif")return parseQIF(await file.text(),forcedType);
+    if(ext==="json"){
+      const data=JSON.parse(await file.text());
+      const rows=Array.isArray(data)?data:(data.transactions||data.data||data.rows);
+      if(!Array.isArray(rows)||!rows.length)throw new Error("JSON must contain a transaction array.");
+      const headers=Object.keys(rows[0]||{});
+      return mapMatrix([headers,...rows.map(row=>headers.map(key=>row[key]??""))],forcedType);
+    }
     if(ext==="xlsx"||ext==="xls"){
       if(!window.XLSX)throw new Error("Excel reader didn't load. Check your internet connection and refresh FINOVA.");
       const workbook=window.XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
