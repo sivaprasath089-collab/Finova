@@ -256,3 +256,6 @@ body.light-theme .ai-tool-result,body.light-theme .chat-panel{background:#fff;co
 .category-row-actions button{border:1px solid #6c5a37;border-radius:6px;background:#29271f;color:var(--gold-light);padding:6px 8px;font-size:9px}
 .category-row-actions .category-delete{color:#e5a09a;border-color:#80514b}
 @media(max-width:650px){.category-create-form,.category-columns{grid-template-columns:minmax(0,1fr)}.category-create-form .field-label{grid-row:auto}.category-manager{padding:15px}}
+
+/* FINOVA free assistant history control */
+.chat-clear{border:1px solid #5a4b31;border-radius:7px;background:#28271f;color:#e0c88e;width:28px;height:28px;font-size:17px;cursor:pointer}.chat-clear:hover{background:#393426}.chat-close{cursor:pointer}
