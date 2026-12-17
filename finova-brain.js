@@ -7,13 +7,14 @@
   }[ch]));
   const money = value => "₹" + (Number(value)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
   const clean = value => String(value||"").toLowerCase().replace(/[^a-z0-9₹.,?\s-]/g," ").replace(/\s+/g," ").trim();
-  const isThanglishQuestion = value => /\b(vanakkam|evlo|evalavu|evvalavu|ethana|enna|epdi|eppadi|enga|indha|intha|pona|poana|kadandha|munna|maasam|masam|selavu|selavugal|varumanam|varumaanam|sambalam|sampalam|panam|poguthu|pogudhu|adhigama|athigama|ennoda|enoda|enakku|unga|panniruken|panninen|irukku|iruku)\b/i.test(clean(value));
+  const isThanglishQuestion = value => /\b(vanakkam|evlo|evalavu|evvalavu|ethana|enna|epdi|eppadi|enga|indha|intha|pona|poana|kadandha|munna|maasam|masam|selavu|selavugal|varumanam|varumaanam|sambalam|sampalam|panam|poguthu|pogudhu|adhigama|athigama|ennoda|enoda|enakku|ennaku|enaku|unga|panniruken|kadaiisya|kadaisiya|vantha|vandha|sollu|solunga|panninen|irukku|iruku)\b/i.test(clean(value));
   const normalizeThanglish = value => {
     let q=clean(value);
     const replacements=[
       [/\bvanakkam\b/g,"hello"],
       [/\b(?:indha|intha)\b/g,"this"],[/\b(?:pona|poana|kadandha|munna)\b/g,"last"],
-      [/\b(?:maasam|masam)\b/g,"month"],[/\b(?:kadaisiya|kadaisi)\b/g,"latest"],
+      [/\b(?:maasam|masam)\b/g,"month"],[/\b(?:kadaisiya|kadaisiyaga|kadaiisya|kadaisi|kadasiya|last ah)\b/g,"latest"],
+      [/\b(?:vantha|vandha|vanthathu|vandhadhu)\b/g,"received"],[/\b(?:sollu|solu|sollunga|solunga|kaatu|kaaminga)\b/g,"show"],
       [/\bselavugal\b/g,"expenses"],[/\bselavu\b/g,"expense"],
       [/\b(?:varumanam|varumaanam|sambalam|sampalam)\b/g,"income"],
       [/\b(?:evlo|evalavu|evvalavu|ethana)\b/g,"how much"],
@@ -51,6 +52,7 @@
     if(/(compare|comparison|versus|vs\.?|difference).*(month|spend|expense)|this month.*last month|last month.*this month/.test(q))return "month_compare";
     if(/(last month|previous month|prior month)/.test(q))return "previous_month";
     if(/\b(?:last|latest|most recent)\s+(?:recorded\s+)?(?:expense|spend|spending|purchase|transaction)\b|\b(?:most recent|latest)\s+(?:recorded\s+)?expense\b|\blast\b.*\b(expense|expenses|spend|purchase|transaction)\b/.test(q))return "latest_expense";
+    if(/\b(?:last|latest|most recent)\b.*\b(income|salary|earning|earnings)\b|\b(?:received|came)\b.*\b(income|salary|earning|earnings)\b/.test(q))return "latest_income";
     if(/(forecast|predict|month end|expected spend|estimate.*expense)/.test(q))return "forecast";
     if(/\b(loan|loans|emi|apr|interest rate|floating rate|fixed rate|bank account|fixed deposit|recurring deposit|overdraft|debt|banks? in india|banking in india)\b|financial management|money management|manage.*(money|debt|finance)|pay off.*(loan|debt)/.test(q))return "banking_guide";
     if(/(budget.*(used|utili|breakdown|status)|how much.*budget|remaining.*budget|budget remaining)/.test(q))return "budget_analysis";
@@ -190,6 +192,13 @@
         title="Your income and spending this month";
         body="This month you recorded <b>"+money(monthIncome)+"</b> in income across "+thisIncomes.length+" transaction(s), and <b>"+money(monthExpense)+"</b> in expenses across "+thisExpenses.length+" transaction(s). Your recorded net cash flow is <b>"+money(monthIncome-monthExpense)+"</b>. These totals include only transactions recorded in FINOVA.";
         break;
+      case "latest_income":{
+        const latest=incomes.slice().sort((a,b)=>(dateOf(b)?.getTime()||0)-(dateOf(a)?.getTime()||0))[0];
+        title="Your latest recorded income";
+        if(latest){const d=dateOf(latest);const dateLabel=d?d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):(latest.date||"Date unavailable");body="<b>"+escapeHtml(latest.name||"Income")+"</b> · "+money(latest.amount)+"<br>Category: <b>"+escapeHtml(latest.category||"Other")+"</b><br>Date received: "+escapeHtml(dateLabel)+".";}
+        else body="No income transactions are currently loaded in FINOVA.";
+        break;
+      }
       case "income":
         title="Your recorded income";body="All loaded income transactions total <b>"+money(totalIncome)+"</b>. This month you recorded <b>"+money(monthIncome)+"</b> from "+thisIncomes.length+" transaction(s).";break;
       case "top_category":
@@ -279,6 +288,13 @@
           const prev=monthSum(expenses,-1),diff=monthExpense-prev;
           title="📊 Indha maasam vs pona maasam";
           body="Indha maasam: <b>"+money(monthExpense)+"</b> ("+thisExpenses.length+" transactions)<br>Pona maasam: <b>"+money(prev)+"</b><br>"+(diff>0?"Indha maasam "+money(diff)+" adhigam.":diff<0?"Indha maasam "+money(Math.abs(diff))+" kammi.":"Rendu maasamum same.")+" Idhu FINOVA records base panni solren.";break;
+        }
+        case "latest_income":{
+          const latest=incomes.slice().sort((a,b)=>(dateOf(b)?.getTime()||0)-(dateOf(a)?.getTime()||0))[0];
+          title="💰 Unga latest-ah vandha income";
+          if(latest){const d=dateOf(latest);const dateLabel=d?d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):(latest.date||"Date unavailable");body="Kadaisiya record pannina income: <b>"+escapeHtml(latest.name||"Income")+"</b> · "+money(latest.amount)+"<br>Category: <b>"+escapeHtml(latest.category||"Other")+"</b><br>Date: "+escapeHtml(dateLabel)+".";}
+          else body="FINOVA-la ippo income transactions load aagala.";
+          break;
         }
         case "income":
           title="💰 Unga recorded income";
