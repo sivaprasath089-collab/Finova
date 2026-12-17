@@ -54,7 +54,7 @@
     throw new Error("Couldn't identify statement columns. Include a date, description/narration and amount or debit/credit columns.");
   }
   // Normalize only exact, verified recipient-name fragments during file import.
-  // The statement file itself is never modified; the normalized description appears in preview and saved rows.
+  // The source statement remains unchanged; preview and imported descriptions use the corrected spelling.
   const importPayeeAliases = [
     ["harsan v", "THARSAN V"], ["harsan", "THARSAN V"], ["tharsan v", "THARSAN V"], ["tharsan", "THARSAN V"],
     ["aster annan", "Master Kannan"], ["wiggy td", "Swiggy Ltd"], ["endolite ndia", "VendoliteIndia 09"],
@@ -66,9 +66,8 @@
   function normalizeImportedPayee(description) {
     let result=clean(description);
     for(const [rawName,correctName] of [...importPayeeAliases].sort((a,b)=>b[0].length-a[0].length)) {
-      const escaped=rawName.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\  function makeRow(dateValue,description,amount,type,category) {
-    const date=parseDate(dateValue),desc=clean(description),value=amountValue(amount);");
-      result=result.replace(new RegExp("(^|[^\\\\p{L}\\\\p{N}])"+escaped+"(?=$|[^\\\\p{L}\\\\p{N}])","giu"),(match,prefix)=>prefix+correctName);
+      const pattern=rawName.replace(/ /g,"\\\\s+");
+      result=result.replace(new RegExp(pattern,"gi"),correctName);
     }
     return result;
   }
