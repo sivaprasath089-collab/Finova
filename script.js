@@ -546,7 +546,6 @@ render();
     const button=event.target.closest("button[data-prompt]");if(button)send(button.dataset.prompt);
   });
   document.addEventListener("finova:data-loaded",()=>{if(panel.classList.contains("open"))messages.scrollTop=messages.scrollHeight;});
-  prepareHistory();
 })();
 
 /* AI money lab: explainable calculations over your account transactions, not a trained AI model. */
