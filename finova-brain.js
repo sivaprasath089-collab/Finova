@@ -1,4 +1,4 @@
-/* FINOVA BRAIN v4 — free, local, explainable finance assistant.
+/* FINOVA BRAIN v5 — free, local, explainable finance assistant.
    No paid API, no external AI service, and no fabricated live bank data. */
 (() => {
   "use strict";
@@ -50,14 +50,27 @@
     return "help";
   }
   function reply(question, financeData, conversation=[]){
-    const priorUser=[...(Array.isArray(conversation)?conversation:[])].reverse().find(item=>item&&item.who==="user"&&item.text);
+    const priorMessages=Array.isArray(conversation)?conversation:[];
+    const priorUser=[...priorMessages].reverse().find(item=>item&&item.who==="user"&&item.text);
     if(priorUser){
       const previousIntent=getIntent(priorUser.text);
       if(previousIntent!=="help"&&previousIntent!=="greeting")lastIntent=previousIntent;
       const previousText=clean(priorUser.text);
-      if(/(why|high|much|spend|spent|expense|reduce|category)/.test(previousText)){
-        const remembered=(Array.isArray(financeData?.transactions)?financeData.transactions:[]).map(t=>String(t.category||"Other")).find(name=>previousText.includes(clean(name)));
-        if(remembered){lastCategory=remembered;lastIntent="category_analysis";}
+      const remembered=(Array.isArray(financeData?.transactions)?financeData.transactions:[]).map(t=>String(t.category||"Other")).find(name=>previousText.includes(clean(name)));
+      if(remembered)lastCategory=remembered;
+    }
+    // Rebuild category context from the persisted transcript after a page/chat reload.
+    const availableCategories=[...new Set((Array.isArray(financeData?.transactions)?financeData.transactions:[]).map(t=>String(t.category||"Other")))];
+    for(let i=priorMessages.length-1;i>=0;i--){
+      const item=priorMessages[i];
+      if(!item||item.who!=="bot"||!item.text)continue;
+      const category=availableCategories.find(name=>clean(item.text).includes(clean(name)));
+      if(category){
+        const earlierUser=priorMessages.slice(0,i).reverse().find(entry=>entry&&entry.who==="user");
+        if(earlierUser&&/(where.*money|most.*money|biggest|largest|highest|category)/.test(clean(earlierUser.text))){
+          lastCategory=category;
+          break;
+        }
       }
     }
     const d=financeData||{},tx=Array.isArray(d.transactions)?d.transactions:[],budgets=Array.isArray(d.budgets)?d.budgets:[];
@@ -86,9 +99,16 @@
       case "expenses":
         title="Your recorded expenses";body="All loaded expense transactions total <b>"+money(totalExpense)+"</b> across "+expenses.length+" transaction(s). This month: <b>"+money(monthExpense)+"</b> across "+thisExpenses.length+" transaction(s).";break;
       case "previous_month":{
-        const previous=monthItems(expenses,-1),previousTotal=sum(previous);
-        title="Your expenses last month ("+monthLabel(-1)+")";
-        body="You recorded <b>"+money(previousTotal)+"</b> in expenses across "+previous.length+" transaction(s). "+(previous.length?"Your largest category was <b>"+escapeHtml(Object.entries(previous.reduce((a,t)=>{const k=t.category||"Other";a[k]=(a[k]||0)+(Number(t.amount)||0);return a;},{})).sort((a,b)=>b[1]-a[1])[0][0])+"</b>.":"No expense transactions were recorded in that month.");
+        const previous=monthItems(expenses,-1);
+        if(lastCategory){
+          const categoryPrevious=previous.filter(t=>(t.category||"Other").toLowerCase()===lastCategory.toLowerCase());
+          title=escapeHtml(lastCategory)+" expenses last month ("+monthLabel(-1)+")";
+          body="You recorded <b>"+money(sum(categoryPrevious))+"</b> in "+escapeHtml(lastCategory)+" expenses across "+categoryPrevious.length+" transaction(s). "+(categoryPrevious.length?"This is based only on transactions recorded in FINOVA.":"No "+escapeHtml(lastCategory)+" expense transactions were recorded in that month.");
+        }else{
+          const previousTotal=sum(previous);
+          title="Your expenses last month ("+monthLabel(-1)+")";
+          body="You recorded <b>"+money(previousTotal)+"</b> in expenses across "+previous.length+" transaction(s). "+(previous.length?"Your largest category was <b>"+escapeHtml(Object.entries(previous.reduce((a,t)=>{const k=t.category||"Other";a[k]=(a[k]||0)+(Number(t.amount)||0);return a;},{})).sort((a,b)=>b[1]-a[1])[0][0])+"</b>.":"No expense transactions were recorded in that month.");
+        }
         break;
       }
       case "month_compare":{
@@ -165,7 +185,7 @@
     }
     if(intent!=="help")lastIntent=intent;
     if(matchedCategory)lastCategory=matchedCategory.name;
-    return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V4 · FREE LOCAL FINANCIAL ASSISTANT</span>";
+    return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V5 · FREE LOCAL FINANCIAL ASSISTANT</span>";
   }
   window.FINOVA_BRAIN={reply,getIntent,version:"5.0.0"};
 })();
