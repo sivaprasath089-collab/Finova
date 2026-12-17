@@ -53,8 +53,27 @@
     }
     throw new Error("Couldn't identify statement columns. Include a date, description/narration and amount or debit/credit columns.");
   }
+  // Normalize only exact, verified recipient-name fragments during file import.
+  // The statement file itself is never modified; the normalized description appears in preview and saved rows.
+  const importPayeeAliases = [
+    ["harsan v", "THARSAN V"], ["harsan", "THARSAN V"], ["tharsan v", "THARSAN V"], ["tharsan", "THARSAN V"],
+    ["aster annan", "Master Kannan"], ["wiggy td", "Swiggy Ltd"], ["endolite ndia", "VendoliteIndia 09"],
+    ["aga kit", "Alagar kit"], ["yderabad riyani td", "SS Hyderabad Briyani P Ltd Coimbatore"],
+    ["eesho echnologies rivate imited", "Meesho Technologies Private Limited"], ["eesho", "Meesho"],
+    ["arath hinnaiyan", "Barath Chinnaiyan"], ["rs aradhadevi bramaniyam", "Mrs Saradhadevi Subramaniyam"],
+    ["hanikai alajee", "Thanikai Balajee S"]
+  ];
+  function normalizeImportedPayee(description) {
+    let result=clean(description);
+    for(const [rawName,correctName] of [...importPayeeAliases].sort((a,b)=>b[0].length-a[0].length)) {
+      const escaped=rawName.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\  function makeRow(dateValue,description,amount,type,category) {
+    const date=parseDate(dateValue),desc=clean(description),value=amountValue(amount);");
+      result=result.replace(new RegExp("(^|[^\\\\p{L}\\\\p{N}])"+escaped+"(?=$|[^\\\\p{L}\\\\p{N}])","giu"),(match,prefix)=>prefix+correctName);
+    }
+    return result;
+  }
   function makeRow(dateValue,description,amount,type,category) {
-    const date=parseDate(dateValue),desc=clean(description),value=amountValue(amount);
+    const date=parseDate(dateValue),desc=normalizeImportedPayee(description),value=amountValue(amount);
     if(!date||!desc||!value||!type)return null;
     return {name:desc.slice(0,180),category,type,amount:value,occurred_at:new Date(date.getFullYear(),date.getMonth(),date.getDate(),12).toISOString()};
   }
