@@ -779,3 +779,9 @@ body.light-theme .chat-ai-consent strong{color:#71572a}
 @media (max-width:650px){
   .topbar .top-profile{transform:translateX(4px)}
 }
+
+
+/* UPI people insights: sender and recipient tables */
+#upi-tracker .upi-analytics-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+#upi-tracker .upi-analytics-panel{min-width:0}
+@media(max-width:760px){#upi-tracker .upi-analytics-columns{grid-template-columns:minmax(0,1fr)}}
