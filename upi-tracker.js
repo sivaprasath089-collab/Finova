@@ -231,6 +231,7 @@
       if(!window.pdfjsLib)throw new Error("PDF reader didn't load. Check your internet connection and refresh FINOVA.");
       window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
       const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+      if(pdf.numPages>100)throw new Error("For safety, PDF statements are limited to 100 pages per file.");
       let all="";
       for(let p=1;p<=pdf.numPages;p++){
         const page=await pdf.getPage(p),content=await page.getTextContent();
@@ -261,6 +262,9 @@
   $("upiPreviewBtn").addEventListener("click",async()=>{
     const file=fileInput.files?.[0];if(!file)return;
     if(file.size>10*1024*1024){status("Please choose a statement smaller than 10 MB.");return;}
+    const allowed=["csv","txt","tsv","pdf","xlsx","xls","ofx","qfx","qif","json","xml","png","jpg","jpeg","webp","bmp","tif","tiff"];
+    const extension=(file.name.split(".").pop()||"").toLowerCase();
+    if(!allowed.includes(extension)){status("Unsupported file type. Choose a supported statement file.");return;}
     try{
       status("Reading statement locally…");
       const forced=$("upiType").value;previewRows=await readFile(file,forced);
