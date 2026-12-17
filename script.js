@@ -175,6 +175,26 @@ const FinovaNotifications=(()=>{
  document.addEventListener("finova:transaction-added",e=>{const t=e.detail||{};add(t.type==="income"?"Income recorded":"Expense recorded",(t.name||"Transaction")+" · "+money(t.amount)+" · "+(t.category||"Uncategorised"),t.type==="income"?"↙":"↗");if(t.type==="expense"){const b=data.budgets.find(x=>x.name.toLowerCase()===String(t.category).toLowerCase());if(b&&b.limit>0){const pct=b.spent/b.limit;if(pct>=1)add("Budget limit exceeded",t.category+" has reached "+Math.round(pct*100)+"% of its monthly budget.","!");else if(pct>=.8)add("Budget almost used",t.category+" has used "+Math.round(pct*100)+"% of its monthly budget.","!");}}});
  document.addEventListener("finova:transaction-updated",e=>{const t=e.detail||{};add("Transaction updated",(t.name||"A transaction")+" was successfully updated · "+money(t.amount),"✎");});document.addEventListener("finova:transaction-deleted",e=>{const t=e.detail||{};add("Transaction deleted",(t.name||"A transaction")+" · "+money(t.amount),"−");});document.addEventListener("finova:budget-saved",e=>{const b=e.detail||{};add("Budget updated",(b.name||"Your category")+" monthly limit is now "+money(b.limit)+".","◎");});load();return {add,render};
 })();
+const descriptionSuggestion=document.getElementById("descriptionSuggestion");
+const transactionNameInput=document.getElementById("transactionName");
+descriptionSuggestion?.addEventListener("change",()=>{
+  const selected=descriptionSuggestion.value;
+  if(selected==="__custom__"){
+    transactionNameInput.value="";
+    transactionNameInput.placeholder="Type your own description";
+    transactionNameInput.focus();
+  }else if(selected){
+    transactionNameInput.value=selected;
+    transactionNameInput.placeholder="You can edit this description";
+    transactionNameInput.focus();
+  }
+});
+transactionNameInput?.addEventListener("input",()=>{
+  if(descriptionSuggestion&&descriptionSuggestion.value!=="__custom__"){
+    const match=[...descriptionSuggestion.options].find(option=>option.value===transactionNameInput.value);
+    descriptionSuggestion.value=match?match.value:"";
+  }
+});
 const dialog=document.getElementById("transactionDialog");
 let editingTransactionId=null;
 function openDialog(){
