@@ -29,30 +29,37 @@ function renderMetrics(){
   const rate=data.income>0?Math.max(0,(data.income-data.expense)/data.income*100):0;
   document.getElementById("savingsRate").textContent=rate.toFixed(1)+"%";
 }
-function renderTransactions(){
-  const query=document.getElementById("transactionSearch").value.trim().toLowerCase();
-  const filter=document.getElementById("transactionFilter").value;
+function createTransactionRow(item){
+  const row=document.createElement("div");row.className="transaction-row";row.dataset.transactionId=String(item.id);
+  const symbol=document.createElement("div");symbol.className="transaction-symbol";symbol.textContent=item.icon||"•";
+  const details=document.createElement("div");details.className="transaction-details";
+  const title=document.createElement("strong");title.textContent=item.name;
+  const meta=document.createElement("span");meta.textContent=item.date+" · "+item.category;
+  const amount=document.createElement("strong");amount.className="transaction-amount "+(item.type==="income"?"amount-income":"amount-expense");
+  amount.textContent=(item.type==="income"?"+ ":"− ")+money(item.amount);
+  const actions=document.createElement("div");actions.className="transaction-actions";actions.setAttribute("role","group");actions.setAttribute("aria-label","Actions for "+item.name);
+  const edit=document.createElement("button");edit.type="button";edit.className="transaction-action edit";edit.textContent="Edit";edit.setAttribute("aria-label","Edit "+item.name);edit.addEventListener("click",()=>openEditTransaction(item.id));
+  const remove=document.createElement("button");remove.type="button";remove.className="transaction-action delete";remove.textContent="Delete";remove.setAttribute("aria-label","Delete "+item.name);remove.addEventListener("click",()=>deleteTransaction(item.id,remove));
+  actions.append(edit,remove);details.append(title,meta,actions);row.append(symbol,details,amount);return row;
+}
+function renderTransactionList({searchId,filterId,listId,emptyId,countId,limit=null}){
+  const query=document.getElementById(searchId).value.trim().toLowerCase();
+  const filter=document.getElementById(filterId).value;
   const items=data.transactions.filter(item=>(filter==="all"||item.type===filter)&&[item.name,item.category].join(" ").toLowerCase().includes(query));
-  const list=document.getElementById("transactionList");
-  list.replaceChildren();
-  items.forEach(item=>{
-    const row=document.createElement("div");row.className="transaction-row";row.dataset.transactionId=String(item.id);
-    const symbol=document.createElement("div");symbol.className="transaction-symbol";symbol.textContent=item.icon||"•";
-    const details=document.createElement("div");details.className="transaction-details";
-    const title=document.createElement("strong");title.textContent=item.name;
-    const meta=document.createElement("span");meta.textContent=item.date+" · "+item.category;
-    const amount=document.createElement("strong");amount.className="transaction-amount "+(item.type==="income"?"amount-income":"amount-expense");
-    amount.textContent=(item.type==="income"?"+ ":"− ")+money(item.amount);
-    const actions=document.createElement("div");actions.className="transaction-actions";actions.setAttribute("role","group");actions.setAttribute("aria-label","Actions for "+item.name);
-    const edit=document.createElement("button");edit.type="button";edit.className="transaction-action edit";edit.textContent="Edit";edit.style.display="inline-flex";edit.style.visibility="visible";edit.style.opacity="1";edit.setAttribute("aria-label","Edit "+item.name);edit.addEventListener("click",()=>openEditTransaction(item.id));
-    const remove=document.createElement("button");remove.type="button";remove.className="transaction-action delete";remove.textContent="Delete";remove.style.display="inline-flex";remove.style.visibility="visible";remove.style.opacity="1";remove.setAttribute("aria-label","Delete "+item.name);remove.addEventListener("click",()=>deleteTransaction(item.id,remove));
-    actions.append(edit,remove);
-    details.append(title,meta,actions);
-    row.append(symbol,details,amount);list.append(row);
-  });
-  const emptyState=document.getElementById("emptyTransactions");
-  emptyState.hidden=items.length!==0;
+  const shown=Number.isInteger(limit)?items.slice(0,limit):items;
+  const list=document.getElementById(listId);list.replaceChildren(...shown.map(createTransactionRow));
+  const emptyState=document.getElementById(emptyId);emptyState.hidden=items.length!==0;
   if(items.length===0)emptyState.textContent=query||filter!=="all"?"No transactions match your search or filter.":"No transactions yet. Add your first transaction to get started.";
+  if(countId){const count=document.getElementById(countId);count.textContent=items.length+" "+(items.length===1?"transaction":"transactions");}
+}
+function renderTransactions(){
+  renderTransactionList({searchId:"transactionSearch",filterId:"transactionFilter",listId:"transactionList",emptyId:"emptyTransactions",limit:5});
+  if(allTransactionsDialog?.open)renderTransactionList({searchId:"allTransactionSearch",filterId:"allTransactionFilter",listId:"allTransactionList",emptyId:"emptyAllTransactions",countId:"allTransactionCount"});
+}
+function openAllTransactions(){
+  renderTransactionList({searchId:"allTransactionSearch",filterId:"allTransactionFilter",listId:"allTransactionList",emptyId:"emptyAllTransactions",countId:"allTransactionCount"});
+  if(typeof allTransactionsDialog.showModal==="function")allTransactionsDialog.showModal();else allTransactionsDialog.setAttribute("open","");
+  document.getElementById("allTransactionSearch").focus();
 }
 function renderBudgets(){
   const list=document.getElementById("budgetList");list.replaceChildren();
@@ -347,9 +354,14 @@ document.getElementById("categoryForm").addEventListener("submit",async event=>{
   }catch(error){showToast("Could not add category: "+(error.message||"Please try again."));}
   finally{button.disabled=false;}
 });
+const allTransactionsDialog=document.getElementById("allTransactionsDialog");
 document.getElementById("transactionSearch").addEventListener("input",renderTransactions);
 document.getElementById("transactionFilter").addEventListener("change",renderTransactions);
-document.getElementById("viewAllTransactions").addEventListener("click",()=>{document.getElementById("transactionFilter").value="all";document.getElementById("transactionSearch").value="";renderTransactions();showToast("Showing all transactions.");});
+document.getElementById("allTransactionSearch").addEventListener("input",()=>renderTransactionList({searchId:"allTransactionSearch",filterId:"allTransactionFilter",listId:"allTransactionList",emptyId:"emptyAllTransactions",countId:"allTransactionCount"}));
+document.getElementById("allTransactionFilter").addEventListener("change",()=>renderTransactionList({searchId:"allTransactionSearch",filterId:"allTransactionFilter",listId:"allTransactionList",emptyId:"emptyAllTransactions",countId:"allTransactionCount"}));
+document.getElementById("viewAllTransactions").addEventListener("click",openAllTransactions);
+document.getElementById("allTransactionsClose").addEventListener("click",()=>allTransactionsDialog.close());
+allTransactionsDialog.addEventListener("click",event=>{if(event.target===allTransactionsDialog)allTransactionsDialog.close();});
 document.getElementById("askAI").addEventListener("click",()=>{
   const totalBudget=data.budgets.reduce((sum,item)=>sum+item.limit,0);
   const totalSpent=data.budgets.reduce((sum,item)=>sum+item.spent,0);
