@@ -39,7 +39,7 @@ function createTransactionRow(item){
   amount.textContent=(item.type==="income"?"+ ":"− ")+money(item.amount);
   const actions=document.createElement("div");actions.className="transaction-actions";actions.setAttribute("role","group");actions.setAttribute("aria-label","Actions for "+item.name);
   const edit=document.createElement("button");edit.type="button";edit.className="transaction-action edit";edit.textContent="Edit";edit.setAttribute("aria-label","Edit "+item.name);edit.addEventListener("click",()=>openEditTransaction(item.id));
-  const remove=document.createElement("button");remove.type="button";remove.className="transaction-action delete";remove.textContent="Delete";remove.setAttribute("aria-label","Delete "+item.name);remove.addEventListener("click",()=>deleteTransaction(item.id,remove));
+  const remove=document.createElement("button");remove.type="button";remove.className="transaction-action delete";remove.textContent="Delete";remove.style.display="inline-flex";remove.style.visibility="visible";remove.style.opacity="1";remove.style.pointerEvents="auto";remove.setAttribute("aria-label","Delete "+item.name);remove.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();deleteTransaction(item.id,remove);});
   actions.append(edit,remove);details.append(title,meta,actions);row.append(symbol,details,amount);return row;
 }
 function renderTransactionList({searchId,filterId,listId,emptyId,countId,limit=null}){
@@ -249,18 +249,29 @@ function openEditTransaction(id){
 }
 async function deleteTransaction(id,button){
   const item=data.transactions.find(transaction=>String(transaction.id)===String(id));
-  if(!item){showToast("This transaction is no longer available.");return;}
+  if(!item){showToast("This transaction is no longer available. Refresh and try again.");return;}
+  if(!window.FINOVA_DB?.deleteTransaction){showToast("Secure database connection is unavailable. Please sign in again.");return;}
   if(!window.confirm('Delete "'+item.name+'" ('+money(item.amount)+')? This cannot be undone.'))return;
-  const originalLabel=button?.textContent;let deleted=false;
+  const originalLabel=button?.textContent;
   if(button){button.disabled=true;button.textContent="Deleting…";button.setAttribute("aria-busy","true");}
   try{
-    await window.FINOVA_DB.deleteTransaction(item.id);deleted=true;
+    // Confirm the Supabase delete first; never remove a record optimistically.
+    await window.FINOVA_DB.deleteTransaction(item.id);
+    // Reflect the confirmed deletion immediately in every transaction view.
+    data.transactions=data.transactions.filter(transaction=>String(transaction.id)!==String(item.id));
+    recalculateTotals();
+    render();
     document.dispatchEvent(new CustomEvent("finova:transaction-deleted",{detail:{id:item.id,name:item.name,amount:item.amount,type:item.type}}));
-    await window.FINOVA_DB.refreshAccountData();
-    showToast("Transaction deleted.");
+    showToast("Transaction deleted successfully.");
+    try{
+      await window.FINOVA_DB.refreshAccountData();
+    }catch(refreshError){
+      console.error("FINOVA refresh after delete:",refreshError);
+      showToast("Transaction deleted successfully. Refresh FINOVA to sync the latest totals.");
+    }
   }catch(error){
     console.error("FINOVA transaction delete:",error);
-    showToast(deleted?"Transaction deleted, but the list could not refresh. Reload FINOVA to sync.":"Could not delete transaction: "+(error.message||"Please try again."));
+    showToast("Could not delete transaction: "+(error.message||"Please try again."));
   }finally{
     if(button){button.disabled=false;button.textContent=originalLabel||"Delete";button.removeAttribute("aria-busy");}
   }
