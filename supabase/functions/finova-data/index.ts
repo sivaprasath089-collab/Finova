@@ -23,8 +23,10 @@ const validDate = (value: unknown): value is string =>
   typeof value === "string" && !Number.isNaN(Date.parse(value));
 
 function monthStartIso() {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  // FINOVA reports calendar months in India Standard Time (UTC+05:30).
+  const indiaNow = new Date(Date.now() + 330 * 60 * 1000);
+  const localMonthStartUtc = Date.UTC(indiaNow.getUTCFullYear(), indiaNow.getUTCMonth(), 1) - 330 * 60 * 1000;
+  return new Date(localMonthStartUtc).toISOString();
 }
 
 function requiredText(value: unknown, field: string, max: number): string {
@@ -192,6 +194,17 @@ Deno.serve(async (req) => {
       return json({ period: "current_month", budgets, transaction_limit_reached: (txResult.data ?? []).length === 1000 });
     }
 
+    if (action === "get_categories") {
+      const { data, error } = await supabase.from("categories")
+        .select("id,name,type,is_default,created_at")
+        .eq("user_id", userId).order("name");
+      if (error) {
+        console.error("FINOVA categories query failed", error);
+        return json({ error: "Unable to load categories right now." }, 502);
+      }
+      return json({ categories: data ?? [] });
+    }
+
     if (action === "get_savings_goals") {
       const { data, error } = await supabase.from("savings_goals")
         .select("id,name,saved_amount,target_amount,created_at")
@@ -233,15 +246,34 @@ Deno.serve(async (req) => {
       if (action === "create_budget") {
         const category = requiredText(body.category, "category", 80);
         const monthlyLimit = positiveAmount(body.monthly_limit, "monthly_limit", true);
-        const { data, error } = await supabase.from("budgets").upsert({
-          user_id: userId, category, monthly_limit: monthlyLimit,
-        }, { onConflict: "user_id,category", ignoreDuplicates: false })
-          .select("id,category,monthly_limit,spent,created_at").single();
-        if (error) {
-          console.error("FINOVA budget upsert failed", error);
-          return json({ error: "Budget could not be saved. Check whether a budget already exists for this category." }, 502);
+        const existing = await supabase.from("budgets").select("id")
+          .eq("user_id", userId).eq("category", category).maybeSingle();
+        if (existing.error) {
+          console.error("FINOVA budget lookup failed", existing.error);
+          return json({ error: "Unable to check the existing budget right now." }, 502);
         }
-        return json({ success: true, budget: data }, 201);
+        let saved;
+        if (existing.data) {
+          // Update only the limit; preserve the existing spent value.
+          saved = await supabase.from("budgets").update({ monthly_limit: monthlyLimit })
+            .eq("user_id", userId).eq("category", category)
+            .select("id,category,monthly_limit,spent,created_at").single();
+        } else {
+          saved = await supabase.from("budgets").insert({
+            user_id: userId, category, monthly_limit: monthlyLimit,
+          }).select("id,category,monthly_limit,spent,created_at").single();
+          // Handle two simultaneous first-time creates for the same category.
+          if (saved.error?.code === "23505") {
+            saved = await supabase.from("budgets").update({ monthly_limit: monthlyLimit })
+              .eq("user_id", userId).eq("category", category)
+              .select("id,category,monthly_limit,spent,created_at").single();
+          }
+        }
+        if (saved.error) {
+          console.error("FINOVA budget save failed", saved.error);
+          return json({ error: "Budget could not be saved. Please check the details and try again." }, 502);
+        }
+        return json({ success: true, budget: saved.data }, 200);
       }
 
       const name = requiredText(body.name, "name", 80);
