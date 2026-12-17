@@ -73,6 +73,7 @@
     try{
       const {data:{user},error}=await client.auth.getUser();if(error)throw error;if(!user)throw new Error("Please sign in again.");
       const m=user.user_metadata||{},address=m.address_details||{};
+      profileForm.dataset.profileCreated=(m.full_name&&m.display_name)?"true":"";
       profileForm.elements.fullName.value=m.full_name||m.name||"";
       profileForm.elements.displayName.value=m.display_name||m.full_name||m.name||"";
       profileForm.elements.age.value=m.age??"";
