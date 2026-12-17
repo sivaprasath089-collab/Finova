@@ -53,8 +53,9 @@ function renderTransactionList({searchId,filterId,listId,emptyId,countId,limit=n
   if(countId){const count=document.getElementById(countId);count.textContent=items.length+" "+(items.length===1?"transaction":"transactions");}
 }
 function renderTransactions(){
+  // Keep both transaction views synchronized, even while the full-history dialog is closed.
   renderTransactionList({searchId:"transactionSearch",filterId:"transactionFilter",listId:"transactionList",emptyId:"emptyTransactions",limit:5});
-  if(allTransactionsDialog?.open)renderTransactionList({searchId:"allTransactionSearch",filterId:"allTransactionFilter",listId:"allTransactionList",emptyId:"emptyAllTransactions",countId:"allTransactionCount"});
+  renderTransactionList({searchId:"allTransactionSearch",filterId:"allTransactionFilter",listId:"allTransactionList",emptyId:"emptyAllTransactions",countId:"allTransactionCount"});
 }
 function openAllTransactions(){
   renderTransactionList({searchId:"allTransactionSearch",filterId:"allTransactionFilter",listId:"allTransactionList",emptyId:"emptyAllTransactions",countId:"allTransactionCount"});
