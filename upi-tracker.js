@@ -15,6 +15,8 @@
     const raw=clean(value); if(!raw)return null;
     let m=raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
     if(m){let y=Number(m[3]);if(y<100)y+=2000;const d=new Date(y,Number(m[2])-1,Number(m[1]),12);return d.getFullYear()===y&&d.getMonth()===Number(m[2])-1?d:null;}
+    m=raw.match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})$/);
+    if(m){const months=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"],month=months.indexOf(m[2].slice(0,3).toLowerCase());if(month>=0){const d=new Date(Number(m[3]),month,Number(m[1]),12);return d.getFullYear()===Number(m[3])&&d.getMonth()===month&&d.getDate()===Number(m[1])?d:null;}}
     m=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if(m){const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]),12);return Number.isNaN(d.getTime())?null:d;}
     const d=new Date(raw);return Number.isNaN(d.getTime())?null:d;
@@ -98,7 +100,24 @@
   function parsePDFText(text,forcedType) {
     const lines=text.split(/\r?\n/).map(clean).filter(Boolean),out=[];
     const dateRe=/^(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2})\s+(.+)$/;
+    // Navi UPI PDF: date + payee + linked bank + INR amount on one row.
+    const naviDate=/^(\d{1,2}\s+[A-Za-z]{3,}\s+\d{4})\s+(.+?)\s+(?:₹|INR\s*)\s*([\d,]+(?:\.\d{1,2})?)\s*$/i;
     for(const line of lines){
+      const navi=line.match(naviDate);
+      if(navi){
+        const desc=navi[2].replace(/\s+State Bank of India\s*$/i,"").trim();
+        if(/^(paid to|recharge of|bill payment)/i.test(desc)){
+          const row=makeRow(navi[1],desc,navi[3],"expense",$("upiCategory").value);
+          if(row)out.push(row);
+          continue;
+        }
+        if(/^received from/i.test(desc)){
+          const row=makeRow(navi[1],desc,navi[3],"income",$("upiCategory").value);
+          if(row)out.push(row);
+          continue;
+        }
+      }
+      
       const m=line.match(dateRe);if(!m)continue;
       const amounts=[...m[2].matchAll(/(?:₹|INR\s*)?\(?-?\d[\d,]*(?:\.\d{1,2})?\)?/g)];
       if(!amounts.length)continue;
