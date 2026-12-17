@@ -66,7 +66,7 @@
   function normalizeImportedPayee(description) {
     let result=clean(description);
     for(const [rawName,correctName] of [...importPayeeAliases].sort((a,b)=>b[0].length-a[0].length)) {
-      const pattern=rawName.replace(/ /g,"\\\\s+");
+      const pattern=rawName.replace(/ /g,"\\s+");
       result=result.replace(new RegExp(pattern,"gi"),correctName);
     }
     return result;
