@@ -65,7 +65,7 @@
   let pendingProfilePhoto=undefined;
   const setAvatar=(element,label,photo)=>{
     if(!element)return;
-    const initials=String(label||"FINOVA").split(/[\\s._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"F";
+    const initials=String(label||"F").trim().charAt(0).toUpperCase()||"F";
     element.replaceChildren();
     if(photo){const image=document.createElement("img");image.src=photo;image.alt="";image.className="profile-avatar-image";element.append(image);}
     else element.textContent=initials;
@@ -82,13 +82,13 @@
   const refreshProfileHeader=(metadata,email)=>{
     const fullName=String(metadata.display_name||metadata.full_name||metadata.name||email?.split("@")[0]||"FINOVA member").trim();
     const top=document.querySelector(".top-profile");
-    if(top){const avatar=top.querySelector(".avatar"),name=top.querySelector("strong"),detail=top.querySelector(".profile-label>span");setAvatar(avatar,fullName,storedProfilePhoto());if(name)name.textContent=fullName;if(detail)detail.textContent=email||"Personal finance workspace";}
+    if(top){const avatar=top.querySelector(".avatar"),name=top.querySelector("strong"),detail=top.querySelector(".profile-label>span");setAvatar(avatar,email||fullName,storedProfilePhoto());if(name)name.textContent=fullName;if(detail)detail.textContent=email||"Personal finance workspace";}
     const side=document.querySelector(".side-user strong");if(side)side.textContent=email||fullName;
-    const sideAvatar=document.querySelector(".side-user .avatar");setAvatar(sideAvatar,fullName,"");
+    const sideAvatar=document.querySelector(".side-user .avatar");setAvatar(sideAvatar,email||fullName,"");
   };
   const photoPreview=document.getElementById("profilePhotoPreview");
   const photoInput=document.getElementById("profilePhotoInput");
-  const showPhotoPreview=photo=>{if(!photoPreview)return;photoPreview.src=photo||"";photoPreview.classList.toggle("has-photo",!!photo);};
+  const showPhotoPreview=photo=>{if(!photoPreview)return;photoPreview.replaceChildren();const email=String(profileForm.elements.email?.value||"").trim();if(photo){const image=document.createElement("img");image.src=photo;image.alt="Profile picture preview";image.className="profile-avatar-image";photoPreview.append(image);}else{photoPreview.textContent=email.charAt(0).toUpperCase()||"F";}photoPreview.classList.toggle("has-photo",!!photo);};
   const editProfileButton=document.getElementById("profileEdit");
   editProfileButton?.addEventListener("click",()=>setProfileEditing(true));
   photoInput?.addEventListener("change",()=>{
