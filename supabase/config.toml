@@ -1,7 +1,10 @@
-project_id = "finova"
-
 [functions.finova-ai]
 verify_jwt = true
 
 [functions.finova-chat]
 verify_jwt = true
+
+# OAuth discovery is handled by the function; authenticated tool calls are
+# validated by @supabase/server and scoped to the signed-in user.
+[functions.finova-mcp]
+verify_jwt = false
