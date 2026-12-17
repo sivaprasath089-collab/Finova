@@ -338,92 +338,83 @@ document.querySelectorAll(".nav-link").forEach(link=>{
 window.FINOVA_APP={setData(next){data={...EMPTY_DATA,...next};recalculateTotals();render();document.dispatchEvent(new CustomEvent("finova:data-loaded"));},getData(){return data;},openEditTransaction,deleteTransaction};
 render();
 
-/* FINOVA Assistant: transparent prototype data; replace with verified live feeds + secure AI backend later. */
+/* FINOVA Assistant — free local finance chat with account-aware answers and local chat history. */
 (function initFinovaAssistant(){
   const launcher=document.getElementById("chatLauncher"),panel=document.getElementById("chatPanel"),close=document.getElementById("chatClose");
-  const form=document.getElementById("chatForm"),input=document.getElementById("chatInput"),messages=document.getElementById("chatMessages");
+  const clear=document.getElementById("chatClear"),form=document.getElementById("chatForm"),input=document.getElementById("chatInput"),messages=document.getElementById("chatMessages");
   if(!launcher||!panel||!form||!input||!messages)return;
-  const sampleCards=[
-    {name:"Everyday Rewards Card",bank:"Sample Bank A",fee:"₹499/year",rewards:"Illustrative 2% rewards on selected spends",best:"Everyday purchases"},
-    {name:"Travel Saver Card",bank:"Sample Bank B",fee:"₹999/year",rewards:"Illustrative travel points on eligible bookings",best:"Frequent travel"},
-    {name:"Simple Starter Card",bank:"Sample Bank C",fee:"₹0 annual fee (sample)",rewards:"Basic purchase tracking; limited perks",best:"Low-fee preference"}
-  ];
-  const sampleProducts=[
-    {name:"Recurring deposit",bank:"Sample Bank A",detail:"Illustrative fixed monthly saving; rate and tenure not supplied."},
-    {name:"Savings account",bank:"Sample Bank B",detail:"Compare minimum balance, service fees and published interest rate."},
-    {name:"Fixed deposit",bank:"Sample Bank C",detail:"Compare tenure, premature-withdrawal rules and current rate."}
-  ];
-  const offers=[
-    {title:"Grocery savings checklist",detail:"Compare unit prices, use store loyalty discounts only when useful, and plan meals before shopping.",tag:"LOW-COST SHOPPING"},
-    {title:"Card-linked merchant deals",detail:"Some banks publish merchant-specific discounts. Verify eligibility, minimum spend, caps and expiry with the issuer before paying.",tag:"VERIFY WITH ISSUER"},
-    {title:"No-cost EMI caution",detail:"Check processing fees, total payable, foregone cash discounts and late-payment charges. 'No-cost' may not mean zero total cost.",tag:"READ THE TERMS"}
-  ];
+  let brainPromise=null,historyKey="finova-chat-history:guest",history=[],historyReady=false;
   const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  let brainLoadStarted=false;
   function loadBrain(){
-    if(window.FINOVA_BRAIN||brainLoadStarted)return;
-    brainLoadStarted=true;
-    const brainScript=document.createElement("script");
-    brainScript.src=new URL("finova-brain.js",document.baseURI).href;
-    brainScript.async=true;
-    brainScript.onerror=()=>{brainLoadStarted=false;brainScript.remove();};
-    document.head.append(brainScript);
+    if(window.FINOVA_BRAIN)return Promise.resolve();
+    if(brainPromise)return brainPromise;
+    brainPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src=new URL("finova-brain.js?v=4",document.baseURI).href;
+      script.onload=()=>window.FINOVA_BRAIN?resolve():reject(new Error("Assistant engine did not initialise."));
+      script.onerror=()=>reject(new Error("Could not load the free assistant engine."));
+      document.head.append(script);
+    }).catch(error=>{brainPromise=null;throw error;});
+    return brainPromise;
   }
-  function open(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");loadBrain();input.focus();}
-  function shut(){panel.classList.remove("open");panel.setAttribute("aria-hidden","true");}
-  launcher.addEventListener("click",()=>panel.classList.contains("open")?shut():open());close.addEventListener("click",shut);
-  function addMessage(text,who="bot",html=""){
+  function saveHistory(){
+    try{localStorage.setItem(historyKey,JSON.stringify(history.slice(-40)));}catch(error){}
+  }
+  function addMessage(text,who="bot",html="",persist=true){
     const row=document.createElement("div");row.className="chat-message "+(who==="user"?"user-message":"bot-message");
     const avatar=document.createElement("div");avatar.className="message-avatar";avatar.textContent=who==="user"?"S":"F";
     const bubble=document.createElement("div");bubble.className="message-bubble";
-    if(html){bubble.innerHTML=html;}else{const p=document.createElement("p");p.textContent=text;bubble.append(p);}
+    if(html)bubble.innerHTML=html;else{const p=document.createElement("p");p.textContent=text;bubble.append(p);}
     row.append(avatar,bubble);messages.append(row);messages.scrollTop=messages.scrollHeight;
+    if(persist){history.push({who,text:bubble.textContent||text});history=history.slice(-40);saveHistory();}
   }
-  function cardHtml(item){return '<div class="chat-result-card"><h4>'+esc(item.name)+'</h4><p><b>'+esc(item.bank)+'</b></p><p>'+esc(item.detail||("Annual fee: "+item.fee+" · "+item.rewards))+'</p><p class="result-meta">'+esc(item.best||"Compare official terms before applying")+'</p><span class="sample-tag">ILLUSTRATIVE SAMPLE · NOT A LIVE OFFER</span></div>';}
-  function cardsReply(){
-    return "<strong>Credit card comparison — sample profiles</strong><p>Use this as a comparison checklist, not as a current bank recommendation.</p>"+sampleCards.map(cardHtml).join("")+"<p>Before applying, compare joining/annual fees, interest/APR, reward exclusions, caps, foreign markup, late fees, eligibility and your ability to pay the full statement.</p>";
+  async function prepareHistory(){
+    if(historyReady)return;
+    historyReady=true;
+    try{
+      const userResult=window.finovaSupabase?await window.finovaSupabase.auth.getUser():null;
+      const userId=userResult?.data?.user?.id;
+      historyKey="finova-chat-history:"+(userId||"guest");
+      const stored=JSON.parse(localStorage.getItem(historyKey)||"[]");
+      if(Array.isArray(stored)){
+        history=stored.filter(item=>item&&["user","bot"].includes(item.who)&&typeof item.text==="string").slice(-40);
+        if(history.length){
+          messages.replaceChildren();
+          history.forEach(item=>addMessage(item.text,item.who,"",false));
+        }
+      }
+    }catch(error){history=[];}
   }
-  function offersReply(){
-    return "<strong>Offers and smart-shopping tips</strong>"+offers.map(o=>'<div class="chat-result-card"><h4>'+esc(o.title)+'</h4><p>'+esc(o.detail)+'</p><span class="sample-tag">'+esc(o.tag)+'</span></div>').join("")+"<p>There are no live merchant or bank promotions connected yet. Check the issuer or retailer's official terms and expiry date.</p>";
-  }
-  function productsReply(){
-    return "<strong>Bank product comparison checklist</strong>"+sampleProducts.map(p=>'<div class="chat-result-card"><h4>'+esc(p.name)+'</h4><p><b>'+esc(p.bank)+'</b></p><p>'+esc(p.detail)+'</p><span class="sample-tag">SAMPLE CATEGORY</span></div>').join("")+"<p>Compare effective returns after tax where relevant, fees, lock-in, deposit insurance eligibility and withdrawal conditions. Rates are intentionally not invented.</p>";
-  }
-  function budgetReply(text){
-    const match=text.match(/(?:under|below|within|budget of|₹|rs\.?\s*)(\d{2,7})/i);const cap=match?Number(match[1]):2000;
-    return "<strong>Budget-friendly shopping plan</strong><p>Illustrative budget: <b>"+moneySafe(cap)+"</b></p><div class='chat-result-card'><h4>Try this simple split</h4><div class='compare-line'><span>Must-have item(s) · 60%</span><b>"+moneySafe(cap*.6)+"</b></div><div class='compare-line'><span>Compare alternatives · 25%</span><b>"+moneySafe(cap*.25)+"</b></div><div class='compare-line'><span>Keep unspent · 15%</span><b>"+moneySafe(cap*.15)+"</b></div></div><p>Tell me the product category (for example, groceries, college essentials, clothing or electronics) and I can help build a more relevant shortlist. Check delivery fees, warranty and return policy too.</p>";
-  }
-  function moneySafe(n){return "₹"+Math.round(n).toLocaleString("en-IN");}
-  function spendingReply(){
-    const income=Number(data.income)||0,expense=Number(data.expense)||0,budget=data.budgets.reduce((s,b)=>s+b.limit,0),spent=data.budgets.reduce((s,b)=>s+b.spent,0);
-    const remain=income-expense;
-    return "<strong>Your recorded spending snapshot</strong><div class='chat-result-card'><div class='compare-line'><span>Income this month</span><b>"+moneySafe(income)+"</b></div><div class='compare-line'><span>Expenses this month</span><b>"+moneySafe(expense)+"</b></div><div class='compare-line'><span>Income minus expenses</span><b>"+moneySafe(remain)+"</b></div><div class='compare-line'><span>Listed budget remaining</span><b>"+moneySafe(budget-spent)+"</b></div></div><p>Try a weekly spending limit, separate needs from wants, and review subscriptions. These figures come from your signed-in account data.</p>";
-  }
-  function helpReply(text){
-    const q=text.toLowerCase();
-    if(/predict|forecast|month.?end|projection/.test(q))return "<strong>Expense prediction</strong><p>Your dashboard has a simple month-end run-rate estimate. Open AI money lab and choose “Predict month-end spend”. It uses recorded expenses and calendar days, not a trained forecasting model.</p>";
-    if(/saving assistant|save more|savings tip|save money|savings goal/.test(q))return "<strong>Smart savings assistant</strong><p>I'll review your biggest largest spending category and your savings-goal gap. Open AI money lab and choose “Find savings opportunities” for the breakdown.</p>";
-    if(/track expenses|expense tracking|expense breakdown|where.*money|spending categor/.test(q))return "<strong>Smart expense tracking</strong><p>FINOVA groups recorded transactions by category and highlights the largest spend area. Open AI money lab and choose “Analyse my expenses”.</p>";
-    if(/budget plan|plan my budget|create.*budget|allocate.*income/.test(q))return "<strong>AI budget planner</strong><p>Open AI money lab, enter your monthly take-home income, fixed costs and savings target, then choose “Create my budget plan”. FINOVA will calculate a suggested flexible-spending split.</p>";
-    if(/credit|card|annual fee|apr|interest|reward/.test(q))return cardsReply();
-    if(/offer|discount|coupon|cashback|deal/.test(q))return offersReply();
-    if(/shop|cheap|low budget|under|below|budget of|₹\s*\d/.test(q))return budgetReply(text);
-    if(/spend|expense|save|saving|monthly|budget|overspend/.test(q))return spendingReply();
-    if(/bank|deposit|fd|fixed deposit|recurring|account|loan|product compare/.test(q))return productsReply();
-    if(/hello|hi|hey/.test(q))return "<strong>Hello! Welcome to FINOVA.</strong><p>Ask me to compare credit cards, explore offer tips, find budget shopping ideas, review bank products or plan your spending.</p>";
-    return "<strong>I can help with that.</strong><p>Try asking: “Compare credit cards”, “Show card offers”, “Shopping under ₹3000”, “Compare bank savings products” or “Help me plan monthly spending”.</p><p>Live bank rates, eligibility checks and merchant offers are not connected yet, so I won't invent them.</p>";
-  }
+  function open(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");prepareHistory();loadBrain().catch(()=>{});input.focus();}
+  function shut(){panel.classList.remove("open");panel.setAttribute("aria-hidden","true");}
+  launcher.addEventListener("click",()=>panel.classList.contains("open")?shut():open());
+  close.addEventListener("click",shut);
+  clear?.addEventListener("click",()=>{
+    if(!window.confirm("Clear this device's FINOVA chat history? Your financial records will not be changed."))return;
+    history=[];saveHistory();messages.replaceChildren();
+    addMessage("Chat cleared. Your financial records are untouched. What would you like to review?", "bot");
+  });
   async function send(text){
-    const clean=text.trim();if(!clean)return;
+    const clean=String(text||"").trim();if(!clean)return;
     addMessage(clean,"user");input.value="";
-    // FINOVA BRAIN mode: use our own local rule-based engine.
-    // No Supabase Edge Function or external AI API is called from this chat flow.
-    const response=window.FINOVA_BRAIN ? window.FINOVA_BRAIN.reply(clean,data) : helpReply(clean);window.setTimeout(()=>addMessage("", "bot",response),180);
+    const sendButton=form.querySelector('button[type="submit"]');sendButton.disabled=true;
+    const typing=document.createElement("div");typing.className="chat-typing";typing.textContent="FINOVA is checking your account data…";messages.append(typing);messages.scrollTop=messages.scrollHeight;
+    try{
+      await prepareHistory();await loadBrain();
+      const response=window.FINOVA_BRAIN.reply(clean,data);
+      typing.remove();addMessage("","bot",response);
+    }catch(error){
+      typing.remove();
+      addMessage("I couldn't load my local analysis engine. Please refresh FINOVA and try again. Your saved transactions are not affected.","bot");
+      console.error("FINOVA assistant:",error);
+    }finally{sendButton.disabled=false;input.focus();}
   }
   form.addEventListener("submit",event=>{event.preventDefault();send(input.value);});
-  document.getElementById("chatQuickPrompts").addEventListener("click",event=>{const button=event.target.closest("button[data-prompt]");if(button)send(button.dataset.prompt);});
+  document.getElementById("chatQuickPrompts")?.addEventListener("click",event=>{
+    const button=event.target.closest("button[data-prompt]");if(button)send(button.dataset.prompt);
+  });
+  document.addEventListener("finova:data-loaded",()=>{if(panel.classList.contains("open"))messages.scrollTop=messages.scrollHeight;});
 })();
-
 
 /* AI money lab: explainable calculations over your account transactions, not a trained AI model. */
 (function initFinovaMoneyLab(){
