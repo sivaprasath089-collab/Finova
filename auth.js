@@ -373,7 +373,7 @@
       const fresh=[];
       let duplicates=0;
       for(const row of rows){
-        const record={user_id:user.id,description:String(row.description).slice(0,180),category:String(row.category||"UPI transfers").slice(0,40),type:row.type,amount:Number(row.amount),occurred_at:new Date(row.occurred_at).toISOString()};
+        const record={user_id:user.id,description:String(row.name).trim().slice(0,180),category:String(row.category||"UPI transfers").slice(0,40),type:row.type,amount:Number(row.amount),occurred_at:new Date(row.occurred_at).toISOString()};
         const signature=key(record);
         if(seen.has(signature)){duplicates++;continue;}
         seen.add(signature);fresh.push(record);
