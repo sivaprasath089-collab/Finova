@@ -1,119 +1,125 @@
-/* FINOVA BRAIN v3 — local financial analytics and forecasting engine.
-   Transparent rule-based JavaScript. No external AI API or trained LLM. */
-(function () {
+/* FINOVA BRAIN v4 — free, local, explainable finance assistant.
+   No paid API, no external AI service, and no fabricated live bank data. */
+(() => {
   "use strict";
   const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[ch]));
-  const money = value => "₹" + Math.round(Number(value)||0).toLocaleString("en-IN");
-  let lastIntent = null;
-  const typoWords = [
-    ["expence","expense"],["expences","expenses"],["spnd","spend"],["spendingg","spending"],
-    ["savng","saving"],["savigns","savings"],["budjet","budget"],["catagory","category"],
-    ["catagories","categories"],["transction","transaction"],["transctions","transactions"],
-    ["balence","balance"],["incom","income"],["mony","money"],["bigest","biggest"],
-    ["higest","highest"],["recnt","recent"]
-  ];
-  function normalise(input) {
-    let q=String(input||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
-      .replace(/[^a-z0-9₹.,!?\s-]/g," ").replace(/\s+/g," ").trim();
-    typoWords.forEach(([a,b])=>{q=q.replace(new RegExp("\\b"+a+"\\b","g"),b);});
-    return q;
-  }
-  const has=(q,phrases)=>phrases.some(p=>q.includes(p));
-  function getIntent(question) {
-    const q=normalise(question);
-    if (/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q)) return "greeting";
-    if (has(q,["predict","forecast","future expense","next month spend","expected spending","estimate my expenses"])) return "forecast";
-    if (has(q,["financial health score","money health","financial health","health score"])) return "health";
-    if (has(q,["budget utilisation","budget utilization","budget usage","how much of my budget","budget breakdown","category budget"])) return "budget_analysis";
-    if (has(q,["daily spending","today spending","weekly spending","this week spend","monthly spending","this month spend","spending trend","expense trend"])) return "period_analysis";
-    if (has(q,["where do i spend","where does my money go","where is my money going","where does my money go","where is my money","where does most","biggest spending","highest spending","biggest expense","spend the most","top spending","largest category","which category","what do i spend most on","what takes most of my money","what am i spending on"])) return "top_category";
-    if (has(q,["how much did i spend","how much have i spent","total expense","total expenses","my expenses","total spending","how much money went out","expense total"])) return "expenses";
-    if (has(q,["recent transaction","latest transaction","show transactions","list transactions","my transactions"])) return "transactions";
-    if (has(q,["save","savings","saving goal","reduce spending","cut expenses","save money"])) return "savings";
-    if (has(q,["budget","allocate","monthly plan","plan my money","spending plan"])) return "budget";
-    if (has(q,["overspend","spending too much","am i spending","over budget","exceeded my budget"])) return "overspending";
-    if (has(q,["credit score","cibil","improve my score"])) return "credit_score";
-    if (has(q,["debit card","credit card","difference between"])) return "card_difference";
-    if (has(q,["transaction","income","balance","financial summary","money summary","my finances","account summary"])) return "summary";
-    if (has(q,["why","explain that","tell me more","what about it","how can i reduce it","how do i reduce it"])&&lastIntent) return lastIntent;
+  const money = value => "₹" + (Number(value)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+  const clean = value => String(value||"").toLowerCase().replace(/[^a-z0-9₹.,?\s-]/g," ").replace(/\s+/g," ").trim();
+  const sum = list => list.reduce((total,item)=>total+(Number(item.amount)||0),0);
+  let lastIntent = "help";
+  const dateOf = item => {
+    const raw=item.occurredAt||item.date;
+    if(!raw)return null;
+    const date=new Date(raw);
+    if(!Number.isNaN(date.getTime()))return date;
+    const match=String(raw).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    return match?new Date(Number(match[3]),Number(match[2])-1,Number(match[1])):null;
+  };
+  const monthItems = list => {
+    const now=new Date();
+    return list.filter(item=>{const d=dateOf(item);return d&&d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
+  };
+  function getIntent(question){
+    const q=clean(question);
+    if(/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q))return "greeting";
+    if(/(help|what can you do|capabilit|how to use)/.test(q))return "help";
+    if(/(financial health|health score|money health)/.test(q))return "health";
+    if(/(forecast|predict|month end|expected spend|estimate.*expense)/.test(q))return "forecast";
+    if(/(budget.*(used|utili|breakdown|status)|how much.*budget|remaining.*budget|budget remaining)/.test(q))return "budget_analysis";
+    if(/(over budget|overspend|exceed.*budget|budget.*exceed)/.test(q))return "overspending";
+    if(/(biggest|largest|highest|most).*(spend|expense|category)|where.*money.*(go|going)|spend.*most/.test(q))return "top_category";
+    if(/(category|categories).*(spend|expense|breakdown)|breakdown.*(category|spend)/.test(q))return "category_breakdown";
+    if(/(recent|latest|show|list|my).*(transaction|transactions)/.test(q))return "transactions";
+    if(/(how much|total|my).*(expense|expenses|spent|spending)/.test(q))return "expenses";
+    if(/(income|earned|salary).*(month|this month|total)|how much.*income/.test(q))return "income";
+    if(/(balance|financial summary|money summary|account summary|my finances)/.test(q))return "summary";
+    if(/(savings goal|goal progress|how much.*goal|remaining.*goal)/.test(q))return "goal";
+    if(/(save|saving|savings|reduce spending|cut expense)/.test(q))return "savings";
+    if(/(budget|allocate|monthly plan|plan my money|spending plan)/.test(q))return "budget";
+    if(/(credit score|cibil|improve.*score)/.test(q))return "credit_score";
+    if(/(debit card|credit card|difference between)/.test(q))return "card_difference";
+    if(/(interest|compound|inflation|emergency fund|50.?30.?20|needs and wants)/.test(q))return "learn";
+    if(/(why|explain that|tell me more|how can i reduce it|what about it)/.test(q))return lastIntent;
     return "help";
   }
-  function parseDate(value) {
-    if (!value) return null;
-    const s=String(value).trim();
-    let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if(m){const d=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));return isNaN(d)?null:d;}
-    m=s.match(/^(\d{1,2})\s+([a-z]{3,})/i);
-    if(m){const months=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];const ix=months.indexOf(m[2].slice(0,3).toLowerCase());if(ix>=0){const now=new Date();return new Date(now.getFullYear(),ix,Number(m[1]));}}
-    if(/^(today|just now)$/i.test(s))return new Date();
-    if(/^yesterday$/i.test(s)){const d=new Date();d.setDate(d.getDate()-1);return d;}
-    const d=new Date(s);return isNaN(d)?null:d;
-  }
-  function reply(question, financeData) {
-    const d=financeData||{}, tx=Array.isArray(d.transactions)?d.transactions:[];
-    const budgets=Array.isArray(d.budgets)?d.budgets:[];
-    const expenses=tx.filter(t=>String(t.type).toLowerCase()==="expense");
-    const incomes=tx.filter(t=>String(t.type).toLowerCase()==="income");
-    const sum=list=>list.reduce((n,t)=>n+(Number(t.amount)||0),0);
-    const totalExpenses=expenses.length?sum(expenses):(Number(d.expense)||0);
-    const totalIncome=incomes.length?sum(incomes):(Number(d.income)||0);
-    const balance=Number.isFinite(Number(d.balance))?Number(d.balance):totalIncome-totalExpenses;
-    const q=normalise(question), intent=getIntent(question);
-    const match=q.match(/(?:₹|rs\.?\s*)([0-9,]+)/i), requested=match?Number(match[1].replace(/,/g,"")):0;
-    const categoryTotals={};
-    expenses.forEach(t=>{const name=String(t.category||"Other").trim()||"Other",key=name.toLowerCase();if(!categoryTotals[key])categoryTotals[key]={name,amount:0,count:0};categoryTotals[key].amount+=Number(t.amount)||0;categoryTotals[key].count++;});
-    const categories=Object.values(categoryTotals).sort((a,b)=>b.amount-a.amount);
+  function reply(question, financeData){
+    const d=financeData||{},tx=Array.isArray(d.transactions)?d.transactions:[],budgets=Array.isArray(d.budgets)?d.budgets:[];
+    const expenses=tx.filter(t=>t.type==="expense"),incomes=tx.filter(t=>t.type==="income");
+    const thisExpenses=monthItems(expenses),thisIncomes=monthItems(incomes);
+    const totalExpense=sum(expenses),totalIncome=sum(incomes),monthExpense=sum(thisExpenses),monthIncome=sum(thisIncomes);
+    const balance=totalIncome-totalExpense;
+    const categoryMap={};
+    expenses.forEach(t=>{const name=String(t.category||"Other"),key=name.toLowerCase();categoryMap[key]??={name,amount:0,count:0};categoryMap[key].amount+=Number(t.amount)||0;categoryMap[key].count++;});
+    const categories=Object.values(categoryMap).sort((a,b)=>b.amount-a.amount);
     const over=budgets.filter(b=>Number(b.spent)>Number(b.limit));
+    const q=clean(question),intent=getIntent(question);
+    const amountMatch=q.match(/(?:₹|rs\.?\s*)([0-9,]+)|\b([0-9,]+)\s*(?:rupees|rs)\b/);
+    const requested=amountMatch?Number((amountMatch[1]||amountMatch[2]).replace(/,/g,"")):0;
     let title="",body="";
     switch(intent){
-      case "greeting": title="Hello! I'm FINOVA.";body="I can analyse your recorded transactions, budgets, spending patterns and savings. Ask me about your money.";break;
-      case "expenses": title="Your recorded expenses";body="Your loaded expense transactions total <b>"+money(totalExpenses)+"</b> across "+expenses.length+" transaction(s).";break;
-      case "top_category": title="Your biggest spending category";body=categories.length?"<b>"+escapeHtml(categories[0].name)+"</b> is your largest recorded expense category at <b>"+money(categories[0].amount)+"</b> ("+categories[0].count+" transaction(s)).":"No expense transactions are currently loaded, so I can't identify a leading category.";break;
-      case "transactions": title="Your recent transactions";body=tx.length?tx.slice(0,5).map(t=>escapeHtml(t.name||t.description||"Transaction")+" — "+escapeHtml(t.category||"Other")+": <b>"+money(t.amount)+"</b> ("+escapeHtml(t.type||"unknown")+")").join("<br>"):"No transactions are currently loaded.";break;
-      case "budget_analysis": {
-        title="Your budget utilisation";
-        body=budgets.length?budgets.map(b=>{const limit=Number(b.limit)||0,spent=Number(b.spent)||0,pct=limit>0?spent/limit*100:0;return "<b>"+escapeHtml(b.name)+"</b>: "+money(spent)+" of "+money(limit)+" used ("+(limit?Math.round(pct)+"%":"no limit set")+")"+(limit&&spent>limit?" — over limit by "+money(spent-limit):"");}).join("<br>"):"No budget categories are loaded. Add monthly category limits to enable this analysis.";
-        break;
-      }
+      case "greeting":
+        title="Hey! I'm FINOVA.";body="I'm your free, account-aware finance assistant. I can explain your recorded income, expenses, budgets, savings goal and spending patterns. What would you like to understand?";break;
+      case "summary":
+        title="Your FINOVA money snapshot";body="All recorded income: <b>"+money(totalIncome)+"</b><br>All recorded expenses: <b>"+money(totalExpense)+"</b><br>Recorded cash-flow difference: <b>"+money(balance)+"</b><br>This month's income: <b>"+money(monthIncome)+"</b><br>This month's expenses: <b>"+money(monthExpense)+"</b>. These totals include only transactions currently loaded in FINOVA.";break;
+      case "expenses":
+        title="Your recorded expenses";body="All loaded expense transactions total <b>"+money(totalExpense)+"</b> across "+expenses.length+" transaction(s). This month: <b>"+money(monthExpense)+"</b> across "+thisExpenses.length+" transaction(s).";break;
+      case "income":
+        title="Your recorded income";body="All loaded income transactions total <b>"+money(totalIncome)+"</b>. This month you recorded <b>"+money(monthIncome)+"</b> from "+thisIncomes.length+" transaction(s).";break;
+      case "top_category":
+        title="Where most of your money goes";body=categories.length?"Your largest recorded expense category is <b>"+escapeHtml(categories[0].name)+"</b>: <b>"+money(categories[0].amount)+"</b> across "+categories[0].count+" transaction(s).":"There are no expense transactions loaded yet, so I can't identify a top category.";break;
+      case "category_breakdown":
+        title="Expense breakdown by category";body=categories.length?categories.map(c=>"<b>"+escapeHtml(c.name)+"</b>: "+money(c.amount)+" ("+c.count+" transaction(s))").join("<br>"):"No expense records are loaded yet.";break;
+      case "transactions":
+        title="Your latest transactions";body=tx.length?tx.slice(0,7).map(t=>escapeHtml(t.date||"Date unavailable")+" · "+escapeHtml(t.name||"Transaction")+" · "+escapeHtml(t.category||"Other")+": <b>"+money(t.amount)+"</b> ("+escapeHtml(t.type||"unknown")+")").join("<br>"):"No transactions are loaded yet.";break;
+      case "budget_analysis":
+        title="Your budget utilisation";body=budgets.length?budgets.map(b=>{const limit=Number(b.limit)||0,spent=Number(b.spent)||0,pct=limit?Math.round(spent/limit*100):0;return "<b>"+escapeHtml(b.name)+"</b>: "+money(spent)+" of "+money(limit)+" used ("+pct+"%)"+(limit&&spent>limit?" — exceeded by "+money(spent-limit):" · "+money(Math.max(0,limit-spent))+" remaining");}).join("<br>"):"No budgets are set up yet. Open Budgets to create a monthly category limit.";break;
       case "overspending":
-        title="Your budget check";body=over.length?"Above their listed limits: <b>"+over.map(b=>escapeHtml(b.name)).join(", ")+"</b>. Review upcoming bills before reducing flexible spending.":"No listed category is currently above its limit. This does not guarantee affordability; consider upcoming bills and savings goals too.";break;
-      case "forecast": {
-        title="Expense forecast";
-        const dated=expenses.map(t=>({date:parseDate(t.date),amount:Number(t.amount)||0})).filter(x=>x.date);
-        if(dated.length>=2){const times=dated.map(x=>x.date.getTime()),days=Math.max(1,(Math.max(...times)-Math.min(...times))/86400000+1),daily=sum(expenses)/days;body="Based on "+expenses.length+" recorded expense transaction(s) spanning about "+Math.ceil(days)+" day(s), your simple average-based estimate is <b>"+money(daily*30)+" over 30 days</b>. This is a rough projection, not a machine-learning prediction; irregular bills or missing records can change it.";}
-        else body="I need at least two expense transactions with usable dates to estimate a trend. Add more dated transactions and ask again. I won't invent a forecast from insufficient data.";
+        title="Your budget check";body=over.length?"These categories are above their listed limits: <b>"+over.map(b=>escapeHtml(b.name)).join(", ")+"</b>. Review upcoming bills and essential spending before making changes.":"None of your currently listed category budgets are above their limits. This does not account for unrecorded bills or future expenses.";break;
+      case "forecast":{
+        title="Simple month-end expense estimate";
+        const now=new Date(),days=now.getDate(),monthDays=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+        if(days>0&&monthExpense>0)body="You have recorded <b>"+money(monthExpense)+"</b> in expenses over "+days+" elapsed day(s). A straight-line estimate for the full month is <b>"+money(monthExpense/days*monthDays)+"</b>. This is a simple run-rate calculation, not a machine-learning prediction; irregular bills can change it.";
+        else body="There are no current-month expenses available to estimate yet. Record expenses during the month and ask me again.";
         break;
       }
-      case "period_analysis": {
-        title="Spending period analysis";
-        const now=new Date(),key=q.includes("daily")||q.includes("today")?"day":q.includes("weekly")||q.includes("week")?"week":"month";
-        const dated=expenses.map(t=>({t,date:parseDate(t.date)})).filter(x=>x.date);
-        const selected=dated.filter(x=>{const age=(now-x.date)/86400000;if(key==="day")return age>=0&&age<1;if(key==="week")return age>=0&&age<7;return x.date.getMonth()===now.getMonth()&&x.date.getFullYear()===now.getFullYear();});
-        body=dated.length?"Recorded "+key+"-to-date expenses: <b>"+money(sum(selected.map(x=>x.t)))+"</b> from "+selected.length+" transaction(s). Only transactions with recognisable dates are included.":"Your transactions do not contain usable dates for period analysis yet.";
+      case "goal":{
+        const goal=d.goal||{},target=Number(goal.target)||0,saved=Number(goal.saved)||0,gap=Math.max(0,target-saved),pct=target?Math.min(100,Math.round(saved/target*100)):0;
+        title="Your savings-goal progress";body=target?"Goal: <b>"+escapeHtml(goal.name||"Savings goal")+"</b><br>Saved: <b>"+money(saved)+"</b> of "+money(target)+" ("+pct+"%)<br>Remaining: <b>"+money(gap)+"</b>.":"No savings goal is currently loaded. Open Savings goals to set one and track progress.";break;
+      }
+      case "savings":{
+        const goal=d.goal||{},gap=Math.max(0,(Number(goal.target)||0)-(Number(goal.saved)||0));
+        title="A practical way to save";body=requested>0?"To set aside <b>"+money(requested)+"</b>, one example is "+money(requested/10)+" each month for 10 months. Check that essentials and bills are covered first.":"Start with a small automatic transfer after income arrives, review recurring costs and set a weekly limit for flexible spending. "+(gap>0?"Your current savings goal has "+money(gap)+" remaining.":"You can add a savings goal in FINOVA to track a target.");break;
+      }
+      case "budget":{
+        title="A simple budget starting point";body="Based on all loaded transactions, income is <b>"+money(totalIncome)+"</b> and expenses are <b>"+money(totalExpense)+"</b>. A useful starting order is essentials, a realistic savings amount, then flexible spending. Open AI Money Lab for a calculator using your own monthly figures.";break;
+      }
+      case "health":{
+        const rate=totalIncome>0?Math.max(0,(totalIncome-totalExpense)/totalIncome):0;
+        const budgetScore=budgets.length?Math.max(0,1-over.length/budgets.length):.5;
+        const score=Math.round(Math.min(100,Math.max(0,Math.min(rate,.3)/.3*50+budgetScore*50)));
+        title="Your prototype financial health indicator";body="Indicator: <b>"+score+"/100</b>. It combines recorded cash-flow savings rate and whether listed budgets are exceeded. "+(totalIncome>0?"Recorded savings rate: "+(rate*100).toFixed(1)+"%. ":"Add income records to calculate a savings rate. ")+"This is an educational app metric, not a credit score or professional financial assessment.";break;
+      }
+      case "credit_score":
+        title="Understanding your credit score";body="In India, a CIBIL score generally ranges from 300 to 900. Paying bills on time, keeping credit utilisation sensible and checking your credit report for errors can support a healthy credit history. FINOVA does not access your credit report.";break;
+      case "card_difference":
+        title="Debit card vs credit card";body="<b>Debit card:</b> purchases usually draw from your available bank balance. <b>Credit card:</b> the issuer provides a credit limit that you repay later; interest and fees may apply if you don't pay as required.";break;
+      case "learn":{
+        title="Money concept, simply explained";
+        if(q.includes("compound"))body="Compound interest means earning interest on both your original amount and previously earned interest. The result depends on rate, compounding frequency, time and fees.";
+        else if(q.includes("inflation"))body="Inflation is a general rise in prices over time. It reduces the amount of goods and services the same money can buy.";
+        else if(q.includes("emergency"))body="An emergency fund is accessible money kept for unexpected essential costs. A common planning target is several months of essential expenses, built gradually according to your situation.";
+        else if(q.includes("50")||q.includes("30"))body="The 50/30/20 rule is a budgeting guideline: about 50% for needs, 30% for wants and 20% for savings or debt repayment. Treat it as a flexible starting point, not a strict rule.";
+        else body="Separate needs from wants, keep a realistic emergency buffer and review interest and fees before taking credit.";
         break;
       }
-      case "health": {
-        title="Your financial health indicator";
-        const savingsRate=totalIncome>0?Math.max(0,(totalIncome-totalExpenses)/totalIncome):0;
-        const budgetScore=budgets.length?Math.max(0,1-over.length/budgets.length):0.5;
-        const score=Math.round(Math.min(100,Math.max(0,(Math.min(savingsRate,0.3)/0.3*50)+(budgetScore*50))));
-        body="Your prototype financial health indicator is <b>"+score+"/100</b>. It uses recorded savings rate and whether listed budgets are exceeded. It is an educational app metric, not a credit score or professional financial assessment. "+(totalIncome>0?"Recorded savings rate: "+(savingsRate*100).toFixed(1)+"%.":"Add income records to calculate a savings rate.");
-        break;
-      }
-      case "savings": {
-        const goal=d.goal||{},gap=Math.max(0,(Number(goal.target)||0)-(Number(goal.saved)||0));title="A practical savings approach";
-        body=requested>0?"To save <b>"+money(requested)+"</b>, you could set aside <b>"+money(requested/10)+" per week for 10 weeks</b>, or "+money(requested/5)+" per month for 5 months. Check affordability after essential bills.":"Set an automatic transfer after income arrives, review recurring costs and choose a weekly flexible-spending limit. "+(goal.target?"Your goal has "+money(gap)+" remaining.":"Create a savings goal to track progress.");break;
-      }
-      case "budget": title="Your budget starting point";body="Recorded income: <b>"+money(totalIncome)+"</b>. Expenses: <b>"+money(totalExpenses)+"</b>. Difference: <b>"+money(totalIncome-totalExpenses)+"</b>. Prioritise essentials, then savings, then flexible spending.";break;
-      case "credit_score": title="Understanding your credit score";body="A CIBIL score in India generally ranges from 300 to 900. Paying on time, keeping credit utilisation modest and checking reports for errors can support a healthy credit history.";break;
-      case "card_difference": title="Debit card vs credit card";body="<b>Debit card:</b> purchases usually draw from your bank balance. <b>Credit card:</b> the issuer provides a credit limit that you repay later; interest and fees may apply.";break;
-      case "summary": title="Your FINOVA money snapshot";body="Recorded income: <b>"+money(totalIncome)+"</b><br>Recorded expenses: <b>"+money(totalExpenses)+"</b><br>Income minus expenses: <b>"+money(totalIncome-totalExpenses)+"</b><br>Dashboard balance: <b>"+money(balance)+"</b>.";break;
-      default: title="Let's work that out";body="Try: <b>Where does my money go?</b>, <b>Show my budget utilisation</b>, <b>Predict my expenses</b>, <b>Show my monthly spending</b> or <b>What is my financial health score?</b>";
+      default:
+        title="Here's what I can help with";
+        body="Try asking:<br>• <b>What is my balance?</b><br>• <b>How much did I spend this month?</b><br>• <b>Where does most of my money go?</b><br>• <b>Show my budget status.</b><br>• <b>How is my savings goal progressing?</b><br>• <b>Explain compound interest.</b><br><br>I analyse the data recorded in your FINOVA account. I don't connect to banks or provide live offers.";
     }
     if(intent!=="help")lastIntent=intent;
-    return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V3 · LOCAL ANALYTICS ENGINE</span>";
+    return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V4 · FREE LOCAL FINANCIAL ASSISTANT</span>";
   }
-  window.FINOVA_BRAIN={reply,getIntent,normalise,version:"3.0.0"};
+  window.FINOVA_BRAIN={reply,getIntent,version:"4.0.0"};
 })();
