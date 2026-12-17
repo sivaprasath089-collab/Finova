@@ -1,84 +1,178 @@
-/* FINOVA UPI Tracker — local CSV preview, explicit import, account-scoped persistence. */
+/* FINOVA statement importer — local CSV, Excel, PDF, OFX, QIF and text parsing. */
 (() => {
   const $ = id => document.getElementById(id);
   const fileInput = $("upiCsvFile");
   if (!fileInput) return;
   let previewRows = [];
   const status = message => { $("upiStatus").textContent = message; };
-  function parseCSV(text) {
-    const rows=[]; let row=[], field="", quoted=false;
-    for(let i=0;i<text.length;i++){
-      const ch=text[i], next=text[i+1];
-      if(ch === '"' && quoted && next === '"'){field+='"';i++;}
-      else if(ch === '"'){quoted=!quoted;}
-      else if(ch === "," && !quoted){row.push(field);field="";}
-      else if((ch === "\n" || ch === "\r") && !quoted){
-        if(ch === "\r" && next === "\n")i++;
-        row.push(field);if(row.some(v=>String(v).trim()))rows.push(row);
-        row=[];field="";
-      } else field+=ch;
-    }
-    row.push(field);if(row.some(v=>String(v).trim()))rows.push(row);
-    return rows;
-  }
-  function parseDate(value){
-    const raw=String(value||"").trim();if(!raw)return null;
+  const clean = value => String(value ?? "").replace(/\u00a0/g," ").trim();
+  const amountValue = value => {
+    const raw=clean(value).replace(/[₹,$£€\s]/g,"").replace(/[()]/g,"");
+    const n=Number(raw.replace(/,/g,""));
+    return Number.isFinite(n)?Math.abs(n):0;
+  };
+  function parseDate(value) {
+    const raw=clean(value); if(!raw)return null;
     let m=raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
-    if(m){let year=Number(m[3]);if(year<100)year+=2000;const d=new Date(year,Number(m[2])-1,Number(m[1]),12);return Number.isNaN(d.getTime())?null:d;}
+    if(m){let y=Number(m[3]);if(y<100)y+=2000;const d=new Date(y,Number(m[2])-1,Number(m[1]),12);return d.getFullYear()===y&&d.getMonth()===Number(m[2])-1?d:null;}
     m=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if(m){const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]),12);return Number.isNaN(d.getTime())?null:d;}
     const d=new Date(raw);return Number.isNaN(d.getTime())?null:d;
   }
-  const amountValue=value=>{const n=Number(String(value||"").replace(/[₹,\s]/g,"").replace(/[()]/g,""));return Number.isFinite(n)?Math.abs(n):0;};
+  function parseDelimited(text) {
+    const first=String(text).split(/\r?\n/,1)[0]||"";
+    const delimiter=[",",";","\t","|"].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+    const rows=[];let row=[],field="",quoted=false;
+    for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];
+      if(ch==='"'&&quoted&&next==='"'){field+='"';i++;}
+      else if(ch==='"')quoted=!quoted;
+      else if(ch===delimiter&&!quoted){row.push(field);field="";}
+      else if((ch==="\n"||ch==="\r")&&!quoted){if(ch==="\r"&&next==="\n")i++;row.push(field);if(row.some(v=>clean(v)))rows.push(row);row=[];field="";}
+      else field+=ch;
+    }
+    row.push(field);if(row.some(v=>clean(v)))rows.push(row);
+    return rows;
+  }
   const headerIndex=(headers,patterns)=>headers.findIndex(h=>patterns.some(p=>p.test(h)));
-  function mapRows(matrix, forcedType){
-    const headers=matrix[0].map(v=>String(v||"").trim().toLowerCase().replace(/\s+/g," "));
-    const dateI=headerIndex(headers,[/^date$/, /txn date/, /transaction date/, /value date/]);
-    const descI=headerIndex(headers,[/description/,/narration/,/particulars/,/remarks/,/transaction details/,/merchant/]);
-    const debitI=headerIndex(headers,[/^debit$/, /withdrawal/, /dr amount/, /debit amount/]);
-    const creditI=headerIndex(headers,[/^credit$/, /deposit/, /cr amount/, /credit amount/]);
-    const amountI=headerIndex(headers,[/^amount$/, /txn amount/, /transaction amount/]);
-    const typeI=headerIndex(headers,[/^type$/, /dr\/cr/, /transaction type/]);
-    if(dateI<0||descI<0||((debitI<0||creditI<0)&&amountI<0))throw new Error("Couldn't identify columns. Include Date, Description/Narration and Amount or Debit/Credit.");
+  const patterns={
+    date:[/^date$/, /txn date/, /transaction date/, /value date/, /posting date/],
+    desc:[/description/,/narration/,/particulars/,/remarks/,/transaction details/,/merchant/,/payee/,/memo/,/name/],
+    debit:[/^debit$/, /withdrawal/, /dr amount/, /debit amount/, /paid out/],
+    credit:[/^credit$/, /deposit/, /cr amount/, /credit amount/, /paid in/],
+    amount:[/^amount$/, /txn amount/, /transaction amount/, /value/],
+    type:[/^type$/, /dr\/?cr/, /transaction type/, /debit.?credit/]
+  };
+  function findHeader(matrix) {
+    for(let i=0;i<Math.min(matrix.length,12);i++){
+      const h=matrix[i].map(v=>clean(v).toLowerCase().replace(/\s+/g," "));
+      if(headerIndex(h,patterns.date)>=0&&headerIndex(h,patterns.desc)>=0&&
+        (headerIndex(h,patterns.amount)>=0||headerIndex(h,patterns.debit)>=0||headerIndex(h,patterns.credit)>=0))
+        return {row:i,headers:h};
+    }
+    throw new Error("Couldn't identify statement columns. Include a date, description/narration and amount or debit/credit columns.");
+  }
+  function makeRow(dateValue,description,amount,type,category) {
+    const date=parseDate(dateValue),desc=clean(description),value=amountValue(amount);
+    if(!date||!desc||!value||!type)return null;
+    return {name:desc.slice(0,180),category,type,amount:value,occurred_at:new Date(date.getFullYear(),date.getMonth(),date.getDate(),12).toISOString()};
+  }
+  function mapMatrix(matrix,forcedType) {
+    const found=findHeader(matrix),headers=found.headers,offset=found.row;
+    const di=headerIndex(headers,patterns.date),xi=headerIndex(headers,patterns.desc),
+      debitI=headerIndex(headers,patterns.debit),creditI=headerIndex(headers,patterns.credit),
+      amountI=headerIndex(headers,patterns.amount),typeI=headerIndex(headers,patterns.type);
     const out=[];
-    for(let i=1;i<matrix.length;i++){
-      const cells=matrix[i],description=String(cells[descI]||"").trim(),date=parseDate(cells[dateI]);if(!date||!description)continue;
+    for(let i=offset+1;i<matrix.length;i++){
+      const cells=matrix[i],description=clean(cells[xi]);if(!description)continue;
       const debit=debitI>=0?amountValue(cells[debitI]):0,credit=creditI>=0?amountValue(cells[creditI]):0;
       let amount=debit||credit,type=debit>0?"expense":credit>0?"income":"";
       if(!amount&&amountI>=0){
-        amount=amountValue(cells[amountI]);const hint=String(typeI>=0?cells[typeI]:"").toLowerCase();
-        if(/credit|\bcr\b|received|deposit/.test(hint)||/\bcr\b|\bcredit\b/i.test(description))type="income";
-        else if(/debit|\bdr\b|paid|withdraw/.test(hint)||/\bdr\b|\bdebit\b/i.test(description))type="expense";
+        const raw=clean(cells[amountI]),hint=clean(typeI>=0?cells[typeI]:"").toLowerCase();
+        amount=amountValue(raw);
+        if(/credit|\bcr\b|received|deposit|income/.test(hint)||/\bcr\b|\bcredit\b/i.test(description))type="income";
+        else if(/debit|\bdr\b|paid|withdraw|expense/.test(hint)||/\bdr\b|\bdebit\b/i.test(description))type="expense";
+        else if(/^\s*-/.test(raw))type="expense";
         else if(forcedType!=="auto")type=forcedType;
       }
-      if(!amount||!type||!/\bupi\b|vpa|gpay|google pay|phonepe|paytm|bhim/i.test(description))continue;
-      const iso=new Date(date.getFullYear(),date.getMonth(),date.getDate(),12).toISOString();
-      out.push({name:description.slice(0,180),category:$("upiCategory").value,type,amount,occurred_at:iso});
+      if(!type&&forcedType!=="auto")type=forcedType;
+      const row=makeRow(cells[di],description,amount,type,$("upiCategory").value);if(row)out.push(row);
     }
     return out;
   }
-  const norm=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");
+  function parseOFX(text,forcedType) {
+    const out=[],blocks=text.match(/<STMTTRN>[\s\S]*?(?:<\/STMTTRN>|(?=<STMTTRN>|<\/BANKTRANLIST>))/gi)||[];
+    for(const b of blocks){
+      const get=tag=>{const m=b.match(new RegExp("<"+tag+">([^<\\r\\n]+)","i"));return m?clean(m[1]):"";};
+      const rawDate=get("DTPOSTED"),date=rawDate.length>=8?rawDate.slice(0,4)+"-"+rawDate.slice(4,6)+"-"+rawDate.slice(6,8):rawDate;
+      const amt=Number(get("TRNAMT")),type=amt<0?"expense":amt>0?"income":forcedType==="auto"?"":forcedType;
+      const row=makeRow(date,get("NAME")||get("MEMO"),Math.abs(amt),type,$("upiCategory").value);if(row)out.push(row);
+    }
+    return out;
+  }
+  function parseQIF(text,forcedType) {
+    const out=[];let record={};
+    const save=()=>{if(!record.D)return;const value=Number(String(record.T||"").replace(/,/g,""));const type=value<0?"expense":value>0?"income":forcedType==="auto"?"":forcedType;
+      const row=makeRow(record.D,record.P||record.M||"QIF transaction",Math.abs(value),type,$("upiCategory").value);if(row)out.push(row);record={};};
+    text.split(/\r?\n/).forEach(line=>{if(line==="^")save();else if(line.length>1)record[line[0]]=line.slice(1);});save();return out;
+  }
+  function parsePDFText(text,forcedType) {
+    const lines=text.split(/\r?\n/).map(clean).filter(Boolean),out=[];
+    const dateRe=/^(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2})\s+(.+)$/;
+    for(const line of lines){
+      const m=line.match(dateRe);if(!m)continue;
+      const amounts=[...m[2].matchAll(/(?:₹|INR\s*)?\(?-?\d[\d,]*(?:\.\d{1,2})?\)?/g)];
+      if(!amounts.length)continue;
+      const last=amounts[amounts.length-1],value=amountValue(last[0]);if(!value)continue;
+      const tail=m[2].slice(last.index+last[0].length),hint=(m[2]+" "+tail).toLowerCase();
+      let type=/\b(cr|credit)\b|deposit|received/.test(hint)?"income":/\b(dr|debit)\b|withdraw|paid/.test(hint)?"expense":(/^\s*-/.test(last[0])?"expense":forcedType==="auto"?"":forcedType);
+      if(!type&&forcedType!=="auto")type=forcedType;
+      const desc=m[2].slice(0,last.index).replace(/[|\s-]+$/,"").trim()||"Bank transaction";
+      const row=makeRow(m[1],desc,value,type,$("upiCategory").value);if(row)out.push(row);
+    }
+    if(!out.length)throw new Error("PDF text was readable, but its transaction table layout wasn't recognised. Try downloading the statement as CSV or Excel.");
+    return out;
+  }
+  async function readFile(file,forcedType) {
+    const ext=(file.name.split(".").pop()||"").toLowerCase();
+    if(ext==="csv"||ext==="txt"){
+      const text=await file.text();
+      if(ext==="txt"&&/^\s*OFXHEADER:/i.test(text))return parseOFX(text,forcedType);
+      if(ext==="txt"&&/^\s*!Type:/i.test(text))return parseQIF(text,forcedType);
+      return mapMatrix(parseDelimited(text.replace(/^\uFEFF/,"")),forcedType);
+    }
+    if(ext==="ofx")return parseOFX(await file.text(),forcedType);
+    if(ext==="qif")return parseQIF(await file.text(),forcedType);
+    if(ext==="xlsx"||ext==="xls"){
+      if(!window.XLSX)throw new Error("Excel reader didn't load. Check your internet connection and refresh FINOVA.");
+      const workbook=window.XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
+      const sheet=workbook.Sheets[workbook.SheetNames[0]];
+      return mapMatrix(window.XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:""}),forcedType);
+    }
+    if(ext==="pdf"){
+      if(!window.pdfjsLib)throw new Error("PDF reader didn't load. Check your internet connection and refresh FINOVA.");
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+      const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+      let all="";
+      for(let p=1;p<=pdf.numPages;p++){
+        const page=await pdf.getPage(p),content=await page.getTextContent();
+        const buckets=new Map();
+        content.items.forEach(item=>{if(!item.str||!item.str.trim())return;const y=Math.round(item.transform[5]);if(!buckets.has(y))buckets.set(y,[]);buckets.get(y).push({x:item.transform[4],text:item.str});});
+        all+=[...buckets.entries()].sort((a,b)=>b[0]-a[0]).map(([,items])=>items.sort((a,b)=>a.x-b.x).map(x=>x.text).join(" ")).join("\n")+"\n";
+      }
+      return parsePDFText(all,forcedType);
+    }
+    throw new Error("Unsupported file type. Choose CSV, TXT, PDF, Excel (.xlsx/.xls), OFX or QIF.");
+  }
+  const norm=v=>clean(v).toLowerCase().replace(/\s+/g," ");
   const key=r=>[norm(r.name),r.type,Number(r.amount).toFixed(2),new Date(r.occurred_at).toISOString().slice(0,10)].join("|");
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function renderPreview(){
     const current=window.FINOVA_APP?.getData?.().transactions||[],known=new Set(current.map(t=>key({name:t.name,type:t.type,amount:t.amount,occurred_at:t.occurredAt})));
     let fresh=0,duplicates=0;
-    $("upiPreviewRows").innerHTML=previewRows.map(row=>{
-      const duplicate=known.has(key(row));if(duplicate)duplicates++;else{fresh++;known.add(key(row));}
+    $("upiPreviewRows").innerHTML=previewRows.map(row=>{const duplicate=known.has(key(row));if(duplicate)duplicates++;else{fresh++;known.add(key(row));}
       return '<tr class="'+(duplicate?'upi-row-duplicate':'')+'"><td>'+esc(new Date(row.occurred_at).toLocaleDateString("en-IN"))+'</td><td>'+esc(row.name)+'</td><td>'+esc(row.type)+'</td><td>₹'+Number(row.amount).toLocaleString("en-IN",{maximumFractionDigits:2})+'</td><td class="'+(duplicate?'upi-status-duplicate':'upi-status-new')+'">'+(duplicate?'Possible duplicate':'Ready')+'</td></tr>';
     }).join("");
-    $("upiPreviewCount").textContent=previewRows.length+" UPI rows · "+fresh+" ready · "+duplicates+" possible duplicates";
+    $("upiPreviewCount").textContent=previewRows.length+" transactions · "+fresh+" ready · "+duplicates+" possible duplicates";
     $("upiImportBtn").disabled=fresh===0;$("upiPreviewWrap").hidden=false;status("Preview only. Nothing has been saved yet.");
   }
-  fileInput.addEventListener("change",()=>{const file=fileInput.files?.[0];previewRows=[];$("upiPreviewWrap").hidden=true;$("upiPreviewBtn").disabled=!file;$("upiFileName").textContent=file?file.name+" · "+Math.ceil(file.size/1024)+" KB":"No file selected · CSV only";status(file?"Ready to read this CSV locally.":"Choose a CSV statement to begin.");});
+  fileInput.addEventListener("change",()=>{const file=fileInput.files?.[0];previewRows=[];$("upiPreviewWrap").hidden=true;$("upiPreviewBtn").disabled=!file;
+    $("upiFileName").textContent=file?file.name+" · "+Math.ceil(file.size/1024)+" KB":"No file selected";
+    status(file?"Ready to read this statement locally.":"Choose a statement file to begin.");});
   $("upiPreviewBtn").addEventListener("click",async()=>{
-    const file=fileInput.files?.[0];if(!file)return;if(file.size>5*1024*1024){status("Please choose a CSV smaller than 5 MB.");return;}
-    try{const matrix=parseCSV((await file.text()).replace(/^\uFEFF/,""));if(matrix.length<2)throw new Error("The CSV has no transaction rows.");const forced=$("upiType").value;previewRows=mapRows(matrix,forced).map(r=>({...r,type:forced==="auto"?r.type:forced,category:$("upiCategory").value}));if(previewRows.length>500)throw new Error("This statement contains more than 500 UPI rows. Split it into smaller CSV files.");if(!previewRows.length)throw new Error("No UPI transactions recognised. Check descriptions and CSV headers.");renderPreview();}
-    catch(error){previewRows=[];$("upiPreviewWrap").hidden=true;status(error.message||"Unable to read this CSV.");}
+    const file=fileInput.files?.[0];if(!file)return;
+    if(file.size>10*1024*1024){status("Please choose a statement smaller than 10 MB.");return;}
+    try{
+      status("Reading statement locally…");
+      const forced=$("upiType").value;previewRows=await readFile(file,forced);
+      if(previewRows.length>500)throw new Error("This statement contains more than 500 transactions. Split it into smaller files.");
+      if(!previewRows.length)throw new Error("No transactions recognised. Check the statement columns and selected debit/credit option.");
+      previewRows=previewRows.map(r=>({...r,type:forced==="auto"?r.type:forced,category:$("upiCategory").value}));
+      renderPreview();
+    }catch(error){previewRows=[];$("upiPreviewWrap").hidden=true;status(error.message||"Unable to read this statement.");}
   });
   $("upiImportBtn").addEventListener("click",async()=>{
     const button=$("upiImportBtn");if(button.disabled||!previewRows.length)return;
-    if(!window.confirm("Import the valid UPI rows into this signed-in FINOVA account? Existing records will not be deleted. Possible duplicates will be skipped."))return;
+    if(!window.confirm("Import the valid statement rows into this signed-in FINOVA account? Existing records will not be deleted. Possible duplicates will be skipped."))return;
     button.disabled=true;status("Checking existing records and importing…");
     try{
       if(!window.FINOVA_DB?.importTransactions)throw new Error("Secure import unavailable. Refresh FINOVA and try again.");
