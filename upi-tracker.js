@@ -318,12 +318,17 @@
     const raw=String(description||"").replace(/[\r\n\t]+/g," ").replace(/\s+/g," ").trim();
     if(!raw)return null;
     const direction=type==="income"?"income":"expense";
-    const directPaid=raw.match(/\b(?:paid|payment|sent|transferred|debited)\s+to\s*:?\s*(.+?)(?=\s+(?:UPI\s+(?:txn|transaction|ref|reference)|txn\s*id|transaction\s*id|RRN|UTR|note\s*:|remarks?\s*:|₹|INR\b)|$)/i);
-    const directReceived=raw.match(/\b(?:received|credited)\s+from\s*:?\s*(.+?)(?=\s+(?:UPI\s+(?:txn|transaction|ref|reference)|txn\s*id|transaction\s*id|RRN|UTR|note\s*:|remarks?\s*:|₹|INR\b)|$)/i);
+    // Prefer a simple narration-prefix extraction; it is resilient to bank-specific
+    // suffixes and to descriptions restored from truncated statement text.
+    const paidPrefix=raw.match(/\b(?:paid|payment|sent|transferred|debited)\s+to\s*:?\s*(.+)$/i);
+    const receivedPrefix=raw.match(/\b(?:received|credited)\s+from\s*:?\s*(.+)$/i);
+    const trimNarrationSuffix=value=>String(value||"")
+      .split(/\s+(?:UPI\s+(?:txn|transaction|ref|reference)|txn\s*id|transaction\s*id|RRN|UTR|note\s*:|remarks?\s*:|₹|INR\b|State\s+Bank\s+of\s+India|HDFC\s+Bank|ICICI\s+Bank|Axis\s+Bank)\b/i)[0]
+      .trim();
     let person="";
-    if(direction==="income"&&directReceived)person=directReceived[1].trim();
-    else if(directPaid)person=directPaid[1].trim();
-    else if(directReceived)person=directReceived[1].trim();
+    if(direction==="income"&&receivedPrefix)person=trimNarrationSuffix(receivedPrefix[1]);
+    else if(paidPrefix)person=trimNarrationSuffix(paidPrefix[1]);
+    else if(receivedPrefix)person=trimNarrationSuffix(receivedPrefix[1]);
     if(!person){
       const stop="(?=\\s+(?:UPI\\s+(?:txn|transaction|ref|reference)|txn\\s*id|transaction\\s*id|RRN|UTR|note\\s*:|remarks?\\s*:|₹|INR\\b)|\\s+[A-Z0-9]{10,}\\b|$)";
       const patterns=[
@@ -363,7 +368,7 @@
     const groupPeople=rows=>{
       const groups=new Map();
       rows.forEach(t=>{
-        const who=identifyPayment(t.name,t.type)?.person;if(!who)return;
+        const who=identifyPayment(t.name??t.description,t.type)?.person;if(!who)return;
         const k=who.toLocaleLowerCase();
         if(!groups.has(k))groups.set(k,{name:who,count:0,total:0,last:null});
         const g=groups.get(k);g.count++;g.total+=Math.abs(Number(t.amount)||0);
