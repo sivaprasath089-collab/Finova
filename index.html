@@ -57,7 +57,7 @@
           
           <div class="notification-wrap"><button class="icon-button notification" id="notificationToggle" type="button" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" title="Notifications">🔔<b id="notificationBadge" hidden></b></button><section class="notification-panel" id="notificationPanel" aria-label="Notifications" hidden><div class="notification-panel-head"><div><strong>Notifications</strong><span id="notificationSummary">You're all caught up.</span></div><button type="button" id="markNotificationsRead">Mark all read</button></div><div class="notification-list" id="notificationList"><div class="notification-empty">No notifications yet. FINOVA will let you know when something changes.</div></div><div class="notification-panel-foot">Updates from your FINOVA account</div></section></div>
           <div class="more-menu-wrap"><button class="icon-button more-menu-toggle" id="moreMenuToggle" type="button" aria-label="More options" aria-haspopup="true" aria-expanded="false">⋮</button><div class="more-menu" id="moreMenu" role="menu" aria-label="More options" hidden><button type="button" role="menuitem" data-more-action="account">👤 <span>Account &amp; profile</span></button><button type="button" role="menuitem" data-more-action="theme">◐ <span>Switch to light mode</span></button><button type="button" role="menuitem" data-more-action="privacy">🔐 <span>Privacy &amp; security</span></button><button type="button" role="menuitem" data-more-action="help">❔ <span>Help &amp; support</span></button><div class="more-menu-divider"></div><button type="button" role="menuitem" data-more-action="signout">↪ <span>Sign out</span></button><button type="button" role="menuitem" data-more-action="exit">× <span>Exit FINOVA</span></button></div></div>
-          <div class="top-profile"><div class="avatar">S</div><div><strong>Welcome back</strong><span>Your personal finance</span></div></div>
+          <button class="top-profile profile-open" id="profileOpen" type="button" aria-label="Open your profile"><span class="avatar">S</span><span class="profile-label"><strong>Welcome back</strong><span>Your personal finance</span></span></button>
         </div>
       </header>
 
@@ -187,6 +187,19 @@
     </form>
   </dialog>
   <dialog class="exit-dialog" id="exitDialog" aria-labelledby="exitTitle"><div class="exit-dialog-content"><span class="eyebrow">FINOVA SESSION</span><h2 id="exitTitle">Do you want to exit?</h2><p>Your saved account data will remain safe. You can choose to stay in FINOVA or exit this app window.</p><div class="exit-dialog-actions"><button type="button" class="cancel-button" id="skipExit">Skip</button><button type="button" class="exit-confirm-button" id="confirmExit">Exit</button></div><p class="exit-dialog-note" id="exitNote" role="status" aria-live="polite"></p></div></dialog>
+  <dialog class="transaction-dialog profile-dialog" id="profileDialog" aria-labelledby="profileDialogTitle">
+ <div class="dialog-heading"><div><span class="eyebrow">YOUR ACCOUNT</span><h2 id="profileDialogTitle">Personal profile</h2><p class="profile-intro">Keep your details up to date. Your preferred name appears around FINOVA.</p></div><button class="dialog-close" id="profileClose" type="button" aria-label="Close profile">×</button></div>
+ <form id="profileForm">
+  <label class="field-label" for="profileFullName">Full name</label><input class="form-field" id="profileFullName" name="fullName" maxlength="80" autocomplete="name" required placeholder="e.g. Sivaprasath">
+  <label class="field-label" for="profileDisplayName">Preferred name <span class="profile-hint">(shown in FINOVA)</span></label><input class="form-field" id="profileDisplayName" name="displayName" maxlength="30" autocomplete="nickname" required placeholder="e.g. Siva">
+  <div class="form-row"><div><label class="field-label" for="profileAge">Age</label><input class="form-field" id="profileAge" name="age" type="number" min="13" max="120" inputmode="numeric" placeholder="Age"></div><div><label class="field-label" for="profileMobile">Mobile number</label><input class="form-field" id="profileMobile" name="mobile" type="tel" maxlength="20" autocomplete="tel" placeholder="+91..."></div></div>
+  <label class="field-label" for="profileEmail">Email address</label><input class="form-field" id="profileEmail" name="email" type="email" readonly aria-describedby="profileEmailNote"><small id="profileEmailNote" class="profile-hint">Your sign-in email is managed by account authentication.</small>
+  <label class="field-label" for="profileAddress">Address</label><textarea class="form-field profile-address" id="profileAddress" name="address" maxlength="300" autocomplete="street-address" rows="3" placeholder="Enter your address"></textarea>
+  <div class="profile-password-row"><div><strong>Password</strong><span>For security, passwords aren't stored in profile details.</span></div><button class="cancel-button" id="profilePasswordReset" type="button">Send reset link</button></div>
+  <div class="dialog-actions"><button class="cancel-button" id="profileCancel" type="button">Cancel</button><button class="primary-button" id="profileSave" type="submit">Save profile</button></div>
+  <p class="profile-status" id="profileStatus" role="status" aria-live="polite"></p>
+ </form>
+</dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="script.js?v=finova-notifications-20261217"></script>
   <script src="config.js"></script>
