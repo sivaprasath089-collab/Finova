@@ -383,6 +383,35 @@
       if(error)throw error;
       return {imported:(data||[]).length,duplicates};
     },
+    async repairTransactionDescriptions(rows){
+      const {data:{user},error:userError}=await client.auth.getUser();
+      if(userError)throw userError;
+      if(!user)throw new Error("Please sign in first.");
+      if(!Array.isArray(rows)||!rows.length||rows.length>500)throw new Error("Preview the statement again before repairing saved descriptions.");
+      const preview=rows.map(row=>{
+        const date=new Date(row?.occurred_at);
+        const name=String(row?.name??"").trim();
+        if(!name||name.length>180||/[\\u0000-\\u001f]/.test(name)||!["income","expense"].includes(row?.type)||!Number.isFinite(Number(row?.amount))||Number(row.amount)<=0||!Number.isFinite(date.getTime()))throw new Error("The preview contains an invalid row. No saved descriptions were changed.");
+        return {name,type:row.type,amount:Number(row.amount),day:date.toISOString().slice(0,10)};
+      });
+      const {data:existing,error:readError}=await client.from("transactions").select("id,description,type,amount,occurred_at").eq("user_id",user.id).order("occurred_at",{ascending:false}).limit(5000);
+      if(readError)throw readError;
+      const key=row=>[row.type,Number(row.amount).toFixed(2),row.day||new Date(row.occurred_at).toISOString().slice(0,10)].join("|");
+      const previewGroups=new Map(),missingGroups=new Map();
+      for(const row of preview){const k=key(row);if(!previewGroups.has(k))previewGroups.set(k,[]);previewGroups.get(k).push(row);}
+      const missing=(existing||[]).filter(row=>!String(row.description??"").trim()||/^(?:undefined|null)$/i.test(String(row.description).trim()));
+      for(const row of missing){const k=key(row);if(!missingGroups.has(k))missingGroups.set(k,[]);missingGroups.get(k).push(row);}
+      let repaired=0,ambiguous=0,unmatched=0;
+      for(const [k,targets] of missingGroups){
+        const candidates=previewGroups.get(k)||[];
+        if(targets.length!==1||candidates.length!==1){if(candidates.length||targets.length>1)ambiguous+=targets.length;else unmatched+=targets.length;continue;}
+        const target=targets[0],description=candidates[0].name;
+        const {data:updated,error}=await client.from("transactions").update({description}).eq("id",target.id).eq("user_id",user.id).or("description.is.null,description.eq.,description.eq.undefined,description.eq.null").select("id").maybeSingle();
+        if(error)throw error;
+        if(updated)repaired++;else unmatched++;
+      }
+      return {repaired,ambiguous,unmatched,remainingMissing:Math.max(0,missing.length-repaired)};
+    },
     async updateTransaction(id,t){
       const {data,error:userError}=await client.auth.getUser();
       if(userError)throw userError;
