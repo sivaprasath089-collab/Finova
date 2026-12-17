@@ -424,14 +424,14 @@ render();
   const launcher=document.getElementById("chatLauncher"),panel=document.getElementById("chatPanel"),close=document.getElementById("chatClose");
   const clear=document.getElementById("chatClear"),form=document.getElementById("chatForm"),input=document.getElementById("chatInput"),messages=document.getElementById("chatMessages");
   if(!launcher||!panel||!form||!input||!messages)return;
-  let brainPromise=null,historyKey="finova-chat-history:guest",history=[],historyPromise=null;
+  let brainPromise=null,historyKey="finova-chat-history:guest",history=[],historyPromise=null,sending=false;
   const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   function loadBrain(){
     if(window.FINOVA_BRAIN)return Promise.resolve();
     if(brainPromise)return brainPromise;
     brainPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src=new URL("finova-brain.js?v=14",document.baseURI).href;
+      script.src=new URL("finova-brain.js?v=15",document.baseURI).href;
       script.onload=()=>window.FINOVA_BRAIN?resolve():reject(new Error("Assistant engine did not initialise."));
       script.onerror=()=>reject(new Error("Could not load the free assistant engine."));
       document.head.append(script);
@@ -478,7 +478,8 @@ render();
     addMessage("Chat cleared. Your financial records are untouched. What would you like to review?", "bot");
   });
   async function send(text){
-    const clean=String(text||"").trim();if(!clean)return;
+    const clean=String(text||"").trim();if(!clean||sending)return;
+    sending=true;
     await prepareHistory();
     addMessage(clean,"user");input.value="";
     const sendButton=form.querySelector('button[type="submit"]');sendButton.disabled=true;
@@ -491,7 +492,7 @@ render();
       typing.remove();
       addMessage("I couldn't load my local analysis engine. Please refresh FINOVA and try again. Your saved transactions are not affected.","bot");
       console.error("FINOVA assistant:",error);
-    }finally{sendButton.disabled=false;input.focus();}
+    }finally{sending=false;sendButton.disabled=false;input.focus();}
   }
   form.addEventListener("submit",event=>{event.preventDefault();send(input.value);});
   document.getElementById("chatQuickPrompts")?.addEventListener("click",event=>{
