@@ -32,7 +32,7 @@
     if(/(biggest|largest|highest|most).*(spend|expense|category)|where.*money.*(go|going)|spend.*most/.test(q))return "top_category";
     if(/(category|categories).*(spend|expense|breakdown)|breakdown.*(category|spend)/.test(q))return "category_breakdown";
     if(/(recent|latest|show|list|my).*(transaction|transactions)/.test(q))return "transactions";
-    if(/(how much|total|my).*(expense|expenses|spent|spending)/.test(q))return "expenses";
+    if(/(how much|total|my).*(expense|expenses|spend|spent|spending)/.test(q))return "expenses";
     if(/(income|earned|salary).*(month|this month|total)|how much.*income/.test(q))return "income";
     if(/(balance|financial summary|money summary|account summary|my finances)/.test(q))return "summary";
     if(/(savings goal|goal progress|how much.*goal|remaining.*goal)/.test(q))return "goal";
