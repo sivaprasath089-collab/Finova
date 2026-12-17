@@ -7,6 +7,25 @@
   }[ch]));
   const money = value => "₹" + (Number(value)||0).toLocaleString("en-IN",{maximumFractionDigits:2});
   const clean = value => String(value||"").toLowerCase().replace(/[^a-z0-9₹.,?\s-]/g," ").replace(/\s+/g," ").trim();
+  const isThanglishQuestion = value => /\b(vanakkam|evlo|evalavu|evvalavu|ethana|enna|epdi|eppadi|enga|indha|intha|pona|poana|kadandha|munna|maasam|masam|selavu|selavugal|varumanam|varumaanam|sambalam|sampalam|panam|poguthu|pogudhu|adhigama|athigama|ennoda|enoda|enakku|unga|panniruken|panninen|irukku|iruku)\b/i.test(clean(value));
+  const normalizeThanglish = value => {
+    let q=clean(value);
+    const replacements=[
+      [/\bvanakkam\b/g,"hello"],
+      [/\b(?:indha|intha)\b/g,"this"],[/\b(?:pona|poana|kadandha|munna)\b/g,"last"],
+      [/\b(?:maasam|masam)\b/g,"month"],[/\b(?:kadaisiya|kadaisi)\b/g,"latest"],
+      [/\bselavugal\b/g,"expenses"],[/\bselavu\b/g,"expense"],
+      [/\b(?:varumanam|varumaanam|sambalam|sampalam)\b/g,"income"],
+      [/\b(?:evlo|evalavu|evvalavu|ethana)\b/g,"how much"],
+      [/\b(?:enna|yennanga)\b/g,"what"],[/\b(?:epdi|eppadi)\b/g,"how"],
+      [/\b(?:ennoda|enoda|en|enakku)\b/g,"my"],[/\bunga\b/g,"your"],[/\benga\b/g,"where"],
+      [/\bpanam\b/g,"money"],[/\b(?:poguthu|pogudhu|porathu)\b/g,"going"],
+      [/\b(?:adhigama|athigama)\b/g,"most"],[/\b(?:panniruken|panninen|paniruken)\b/g,"recorded"],
+      [/\b(?:irukku|iruku)\b/g,"is"],[/\bserthu\b/g,"and"]
+    ];
+    for(const [pattern,replacement] of replacements)q=q.replace(pattern,replacement);
+    return q.replace(/\s+/g," ").trim();
+  };
   const sum = list => list.reduce((total,item)=>total+(Number(item.amount)||0),0);
   let lastIntent = "help";
   let lastCategory = "";
@@ -25,13 +44,13 @@
   const monthLabel = offset => {const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+offset);return d.toLocaleDateString("en-IN",{month:"long",year:"numeric"});};
   const monthSum = (list,offset=0) => sum(monthItems(list,offset));
   function getIntent(question){
-    const q=clean(question);
+    const q=normalizeThanglish(question);
     if(/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q))return "greeting";
     if(/(help|what can you do|capabilit|how to use)/.test(q))return "help";
     if(/(financial health|health score|money health)/.test(q))return "health";
     if(/(compare|comparison|versus|vs\.?|difference).*(month|spend|expense)|this month.*last month|last month.*this month/.test(q))return "month_compare";
     if(/(last month|previous month|prior month)/.test(q))return "previous_month";
-    if(/\b(?:last|latest|most recent)\s+(?:recorded\s+)?(?:expense|spend|spending|purchase|transaction)\b|\b(?:most recent|latest)\s+(?:recorded\s+)?expense\b/.test(q))return "latest_expense";
+    if(/\b(?:last|latest|most recent)\s+(?:recorded\s+)?(?:expense|spend|spending|purchase|transaction)\b|\b(?:most recent|latest)\s+(?:recorded\s+)?expense\b|\blast\b.*\b(expense|expenses|spend|purchase|transaction)\b/.test(q))return "latest_expense";
     if(/(forecast|predict|month end|expected spend|estimate.*expense)/.test(q))return "forecast";
     if(/\b(loan|loans|emi|apr|interest rate|floating rate|fixed rate|bank account|fixed deposit|recurring deposit|overdraft|debt|banks? in india|banking in india)\b|financial management|money management|manage.*(money|debt|finance)|pay off.*(loan|debt)/.test(q))return "banking_guide";
     if(/(budget.*(used|utili|breakdown|status)|how much.*budget|remaining.*budget|budget remaining)/.test(q))return "budget_analysis";
@@ -39,9 +58,9 @@
     if(/(biggest|largest|highest|most).*(spend|expense|category)|where.*money.*(go|going)|spend.*most/.test(q))return "top_category";
     if(/(category|categories).*(spend|expense|breakdown)|breakdown.*(category|spend)/.test(q))return "category_breakdown";
     if(/(recent|latest|show|list|my).*(transaction|transactions)/.test(q))return "transactions";
-    if(/(income|earned|salary).*(and|&)\s*(spend|spent|expense|expenses)|(?:spend|spent|expense|expenses).*(and|&)\s*(income|earned|salary)|(?:earn|income).*(and|&)\s*(spend|spent)|(?:spend|spent).*(and|&)\s*(earn|income)/.test(q))return "cashflow";
-    if(/(how much|total|my).*(expense|expenses|spend|spent|spending)/.test(q))return "expenses";
-    if(/(income|earned|salary).*(month|this month|total)|how much.*income/.test(q))return "income";
+    if(/(income|earned|salary).*(and|&)\s*(spend|spent|expense|expenses)|(?:spend|spent|expense|expenses).*(and|&)\s*(income|earned|salary)|(?:earn|income).*(and|&)\s*(spend|spent)|(?:spend|spent).*(and|&)\s*(earn|income)|income.*expense|expense.*income/.test(q))return "cashflow";
+    if(/(how much|total|my).*(expense|expenses|spend|spent|spending)|(expense|expenses|spend|spending).*how much/.test(q))return "expenses";
+    if(/(income|earned|salary).*(month|this month|total|how much)|how much.*income/.test(q))return "income";
     if(/(balance|financial summary|money summary|account summary|my finances)/.test(q))return "summary";
     if(/(savings goal|goal progress|how much.*goal|remaining.*goal)/.test(q))return "goal";
     if(/(save|saving|savings|reduce spending|cut expense)/.test(q))return "savings";
@@ -85,7 +104,8 @@
     expenses.forEach(t=>{const name=String(t.category||"Other"),key=name.toLowerCase();categoryMap[key]??={name,amount:0,count:0};categoryMap[key].amount+=Number(t.amount)||0;categoryMap[key].count++;});
     const categories=Object.values(categoryMap).sort((a,b)=>b.amount-a.amount);
     const over=budgets.filter(b=>Number(b.spent)>Number(b.limit));
-    const q=clean(question);
+    const q=normalizeThanglish(question);
+    const thanglish=isThanglishQuestion(question)||Boolean(priorUser&&isThanglishQuestion(priorUser.text));
     let intent=getIntent(question);
     if(/(last month|previous month|prior month)/.test(q)&&intent!=="month_compare")intent="previous_month";
     const matchedCategory=categories.find(c=>q.includes(clean(c.name))||q.includes(clean(c.name.replace(/&/g,"and"))));
