@@ -420,7 +420,7 @@ render();
     if(brainPromise)return brainPromise;
     brainPromise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src=new URL("finova-brain.js?v=9",document.baseURI).href;
+      script.src=new URL("finova-brain.js?v=10",document.baseURI).href;
       script.onload=()=>window.FINOVA_BRAIN?resolve():reject(new Error("Assistant engine did not initialise."));
       script.onerror=()=>reject(new Error("Could not load the free assistant engine."));
       document.head.append(script);
