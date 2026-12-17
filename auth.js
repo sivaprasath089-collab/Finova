@@ -360,6 +360,8 @@
       const {data:{user},error:userError}=await client.auth.getUser();
       if(userError)throw userError;if(!user)throw new Error("Please sign in first.");
       if(!Array.isArray(rows)||!rows.length)throw new Error("There are no valid rows to import.");
+      if(rows.length>500)throw new Error("Import is limited to 500 transactions at a time.");
+      for(const row of rows){if(!row||!["income","expense"].includes(row.type)||!Number.isFinite(Number(row.amount))||Number(row.amount)<=0||!Number.isFinite(new Date(row.occurred_at).getTime()))throw new Error("The statement contains an invalid transaction row. Nothing was imported.");}
       const {data:existing,error:readError}=await client.from("transactions").select("description,category,type,amount,occurred_at").eq("user_id",user.id).order("occurred_at",{ascending:false}).limit(5000);
       if(readError)throw readError;
       const key=row=>[String(row.description||"").trim().toLowerCase(),row.type,Number(row.amount).toFixed(2),new Date(row.occurred_at).toISOString().slice(0,10)].join("|");
