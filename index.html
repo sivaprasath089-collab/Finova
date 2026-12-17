@@ -168,12 +168,12 @@
 
   <button class="chat-launcher" id="chatLauncher" aria-label="Open FINOVA smart finance assistant"><span class="chat-launcher-spark">✦</span><span class="chat-launcher-label">Ask FINOVA</span><span class="chat-launcher-dot"></span></button>
   <section class="chat-panel" id="chatPanel" aria-label="FINOVA smart finance assistant" aria-hidden="true">
-    <header class="chat-header"><div class="chat-avatar">F<span>✦</span></div><div class="chat-heading"><strong>FINOVA Assistant</strong><span><i></i> Smart money companion · Your account data</span></div><button id="chatClose" class="chat-close" aria-label="Close assistant">×</button></header>
-    <div class="chat-trust-note">Prototype assistant · Sample offers only · Not connected to banks</div>
+    <header class="chat-header"><div class="chat-avatar">F<span>✦</span></div><div class="chat-heading"><strong>FINOVA Assistant</strong><span><i></i> Smart money companion · Your account data</span></div><button id="chatClear" class="chat-clear" type="button" aria-label="Clear chat history" title="Clear chat history">↺</button><button id="chatClose" class="chat-close" aria-label="Close assistant">×</button></header>
+    <div class="chat-trust-note">FREE LOCAL ASSISTANT · Analyses only your FINOVA account data</div>
     <div class="chat-messages" id="chatMessages" aria-live="polite"><div class="chat-message bot-message"><div class="message-avatar">F</div><div class="message-bubble"><strong>Hey! I'm your FINOVA assistant.</strong><p>I can help you explore credit cards, compare bank products, find lower-cost shopping ideas and plan spending. What are you looking for today?</p></div></div></div>
     <div class="chat-quick-prompts" id="chatQuickPrompts"><button data-prompt="Compare credit cards">Compare credit cards</button><button data-prompt="Show card offers">Card offers</button><button data-prompt="Low budget shopping under ₹2000">Budget shopping</button><button data-prompt="Help me plan my monthly spending">Spending plan</button></div>
-    <form class="chat-composer" id="chatForm"><input id="chatInput" autocomplete="off" maxlength="300" placeholder="Ask about cards, offers or budgets…" aria-label="Message FINOVA assistant"><button type="submit" aria-label="Send message">➤</button></form>
-    <div class="chat-footnote">Never share your card number, CVV, PIN, OTP or banking password here.</div>
+    <form class="chat-composer" id="chatForm"><input id="chatInput" autocomplete="off" maxlength="300" placeholder="Ask about your balance, expenses or savings…" aria-label="Message FINOVA assistant"><button type="submit" aria-label="Send message">➤</button></form>
+    <div class="chat-footnote">Free rule-based assistant · Not ChatGPT · Never share PINs, CVVs, OTPs or banking passwords.</div>
   </section>
 
   <dialog class="more-info-dialog" id="moreInfoDialog" aria-labelledby="moreInfoTitle"><div class="more-info-content"><div class="dialog-heading"><div><div class="eyebrow">FINOVA WORKSPACE</div><h2 id="moreInfoTitle">Information</h2></div><button type="button" class="dialog-close" id="closeMoreInfo" aria-label="Close">×</button></div><div id="moreInfoBody" class="more-info-body"></div><div class="dialog-actions"><button type="button" class="primary-button" id="doneMoreInfo">Done</button></div></div></dialog>
@@ -188,7 +188,7 @@
   </dialog>
   <dialog class="exit-dialog" id="exitDialog" aria-labelledby="exitTitle"><div class="exit-dialog-content"><span class="eyebrow">FINOVA SESSION</span><h2 id="exitTitle">Do you want to exit?</h2><p>Your saved account data will remain safe. You can choose to stay in FINOVA or exit this app window.</p><div class="exit-dialog-actions"><button type="button" class="cancel-button" id="skipExit">Skip</button><button type="button" class="exit-confirm-button" id="confirmExit">Exit</button></div><p class="exit-dialog-note" id="exitNote" role="status" aria-live="polite"></p></div></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=finova-performance-1"></script>
+  <script src="script.js?v=finova-free-assistant-1"></script>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>if(window.supabase && window.FINOVA_CONFIG && window.FINOVA_CONFIG.supabaseUrl && !window.FINOVA_CONFIG.supabaseUrl.includes("YOUR_PROJECT_REF")) window.finovaSupabase=window.supabase.createClient(window.FINOVA_CONFIG.supabaseUrl,window.FINOVA_CONFIG.supabaseAnonKey);</script>
