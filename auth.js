@@ -61,19 +61,59 @@
     mobileInput.addEventListener("countrychange",()=>{if(mobileError)mobileError.textContent="";});
   }
   fillCountries();
+  const photoKey=()=> "finova-profile-photo:"+String(window.FINOVA_USER_ID||"signed-out");
+  let pendingProfilePhoto=undefined;
+  const setAvatar=(element,label,photo)=>{
+    if(!element)return;
+    const initials=String(label||"FINOVA").split(/[\\s._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"F";
+    element.replaceChildren();
+    if(photo){const image=document.createElement("img");image.src=photo;image.alt="";image.className="profile-avatar-image";element.append(image);}
+    else element.textContent=initials;
+  };
+  const storedProfilePhoto=()=>{try{return localStorage.getItem(photoKey())||"";}catch(e){return "";}};
+  const setProfileEditing=editing=>{
+    const controls=[...profileForm.querySelectorAll("input,select")].filter(el=>!["profileEmail"].includes(el.id));
+    controls.forEach(el=>{if(el.id==="profilePhotoInput")el.disabled=!editing;else if(el.tagName==="SELECT"||el.type==="file")el.disabled=!editing;else el.readOnly=!editing;});
+    const save=document.getElementById("profileSave"),edit=document.getElementById("profileEdit");
+    if(save)save.hidden=!editing;
+    if(edit)edit.hidden=editing;
+  };
   const refreshProfileHeader=(metadata,email)=>{
     const fullName=String(metadata.display_name||metadata.full_name||metadata.name||email?.split("@")[0]||"FINOVA member").trim();
-    const initials=fullName.split(/[\\s._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"F";
     const top=document.querySelector(".top-profile");
-    if(top){const avatar=top.querySelector(".avatar"),name=top.querySelector("strong"),detail=top.querySelector(".profile-label>span");if(avatar)avatar.textContent=initials;if(name)name.textContent=fullName;if(detail)detail.textContent=email||"Personal finance workspace";}
+    if(top){const avatar=top.querySelector(".avatar"),name=top.querySelector("strong"),detail=top.querySelector(".profile-label>span");setAvatar(avatar,fullName,storedProfilePhoto());if(name)name.textContent=fullName;if(detail)detail.textContent=email||"Personal finance workspace";}
     const side=document.querySelector(".side-user strong");if(side)side.textContent=email||fullName;
-    const sideAvatar=document.querySelector(".side-user .avatar");if(sideAvatar)sideAvatar.textContent=initials;
+    const sideAvatar=document.querySelector(".side-user .avatar");setAvatar(sideAvatar,fullName,"");
   };
+  const photoPreview=document.getElementById("profilePhotoPreview");
+  const photoInput=document.getElementById("profilePhotoInput");
+  const showPhotoPreview=photo=>{if(!photoPreview)return;photoPreview.src=photo||"";photoPreview.classList.toggle("has-photo",!!photo);};
+  const editProfileButton=document.getElementById("profileEdit");
+  editProfileButton?.addEventListener("click",()=>setProfileEditing(true));
+  photoInput?.addEventListener("change",()=>{
+    const file=photoInput.files?.[0];if(!file)return;
+    if(!file.type.startsWith("image/")){notify("Choose an image file.",true);photoInput.value="";return;}
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const image=new Image();
+      image.onload=()=>{
+        const canvas=document.createElement("canvas"),scale=Math.min(1,256/Math.max(image.width,image.height));
+        canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+        canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+        pendingProfilePhoto=canvas.toDataURL("image/webp",0.76);showPhotoPreview(pendingProfilePhoto);
+      };
+      image.onerror=()=>notify("Could not read that picture. Try another image.",true);
+      image.src=reader.result;
+    };
+    reader.onerror=()=>notify("Could not read that picture. Try again.",true);
+    reader.readAsDataURL(file);
+  });
+  document.getElementById("profilePhotoRemove")?.addEventListener("click",()=>{pendingProfilePhoto="";showPhotoPreview("");if(photoInput)photoInput.value="";});
   document.getElementById("profileOpen")?.addEventListener("click",async()=>{
     try{
       const {data:{user},error}=await client.auth.getUser();if(error)throw error;if(!user)throw new Error("Please sign in again.");
       const m=user.user_metadata||{},address=m.address_details||{};
-      profileForm.dataset.profileCreated=(m.full_name&&m.display_name)?"true":"";
+      const profileComplete=!!(m.full_name&&m.display_name&&m.mobile&&m.address_details?.line1);profileForm.dataset.profileCreated=profileComplete?"true":"";
       profileForm.elements.fullName.value=m.full_name||m.name||"";
       profileForm.elements.displayName.value=m.display_name||m.full_name||m.name||"";
       profileForm.elements.age.value=m.age??"";
@@ -88,17 +128,17 @@
       profileForm.elements.postalCode.value=address.postal_code||"";
       if(address.country)profileForm.elements.country.value=address.country;
       else profileForm.elements.country.value="";
-      profileMessage("");if(mobileError)mobileError.textContent="";
+      pendingProfilePhoto=undefined;showPhotoPreview(storedProfilePhoto());setProfileEditing(!profileComplete);document.getElementById("profileDialogTitle").textContent=profileComplete?"Your profile":"Complete your profile";profileMessage("");if(mobileError)mobileError.textContent="";
       if(typeof profileDialog.showModal==="function")profileDialog.showModal();else profileDialog.setAttribute("open","");
     }catch(error){notify(error.message||"Could not load your profile.",true);}
   });
-  const closeProfile=()=>{if(profileDialog.open)profileDialog.close();else profileDialog.removeAttribute("open");};
+  const closeProfile=()=>{if(profileDialog.open)profileDialog.close();else profileDialog.removeAttribute("open");pendingProfilePhoto=undefined;};
   document.getElementById("profileClose")?.addEventListener("click",closeProfile);
   document.getElementById("profileCancel")?.addEventListener("click",closeProfile);
   profileDialog?.addEventListener("click",event=>{if(event.target===profileDialog)closeProfile();});
   profileForm?.addEventListener("submit",async event=>{
     event.preventDefault();
-    const save=document.getElementById("profileSave");save.disabled=true;
+    const save=document.getElementById("profileSave");if(save.hidden)return;save.disabled=true;
     try{
       const fullName=profileForm.elements.fullName.value.trim();
       const displayName=profileForm.elements.displayName.value.trim();
@@ -127,11 +167,14 @@
       const address=[addressLine1,addressLine2,city,district,state,postalCode,country].filter(Boolean).join(", ");
       const {data,error}=await client.auth.updateUser({data:{full_name:fullName,display_name:displayName,age:ageValue?Number(ageValue):null,mobile,address,address_details:addressDetails}});
       if(error)throw error;
+      const wasCreated=!profileForm.dataset.profileCreated;
+      if(pendingProfilePhoto!==undefined){try{if(pendingProfilePhoto)localStorage.setItem(photoKey(),pendingProfilePhoto);else localStorage.removeItem(photoKey());}catch(e){notify("Profile saved, but this browser could not store the picture.",true);}}
       refreshProfileHeader(data.user?.user_metadata||{display_name:displayName},data.user?.email||profileForm.elements.email.value);
       profileMessage("Your profile has been saved successfully.");
-      const wasCreated=!profileForm.dataset.profileCreated;
+      document.dispatchEvent(new CustomEvent("finova:profile-saved",{detail:{created:wasCreated}}));
       notify(wasCreated?"Profile created successfully!":"Profile updated successfully.");
-      profileForm.dataset.profileCreated="true";
+      profileForm.dataset.profileCreated="true";pendingProfilePhoto=undefined;setProfileEditing(false);
+      document.getElementById("profileDialogTitle").textContent="Your profile";
       closeProfile();
     }catch(error){profileMessage(error.message||"Could not save your profile.",true);if(!mobileError?.textContent&&/mobile|phone/i.test(error.message||"")){if(mobileError)mobileError.textContent=error.message||"Check your phone number.";}}
     finally{save.disabled=false;}
@@ -160,12 +203,7 @@
       const displayName=fullName||emailName||"FINOVA member";
       const initials=(fullName||email.split("@")[0]||"F").split(/[\s._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"F";
       const label=document.querySelector(".side-user strong");if(label)label.textContent=email||displayName;
-      const profile=document.querySelector(".top-profile");
-      if(profile){
-        const avatar=profile.querySelector(".avatar");if(avatar)avatar.textContent=initials;
-        const welcome=profile.querySelector("strong");if(welcome)welcome.textContent=displayName;
-        const detail=profile.querySelector(".profile-label > span");if(detail)detail.textContent=email||"Personal finance workspace";
-      }
+      refreshProfileHeader(metadata,email);
     }catch(error){
       console.error("FINOVA could not open the account workspace:",error);
       showGate();
