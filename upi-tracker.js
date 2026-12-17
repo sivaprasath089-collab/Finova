@@ -320,8 +320,10 @@
     const direction=type==="income"?"income":"expense";
     // Prefer a simple narration-prefix extraction; it is resilient to bank-specific
     // suffixes and to descriptions restored from truncated statement text.
-    const paidPrefix=raw.match(/\b(?:paid|payment|sent|transferred|debited)\s+to\s*:?\s*(.+)$/i);
-    const receivedPrefix=raw.match(/\b(?:received|credited)\s+from\s*:?\s*(.+)$/i);
+    // Support legacy narrations whose first character was lost during extraction.
+    // Examples: "aid to Tharsan" and "eceived from ..."
+    const paidPrefix=raw.match(/\b(?:paid|aid|payment|ayment|sent|ent|transferred|ransferred|debited|ebited)\s+to\s*:?\s*(.+)$/i);
+    const receivedPrefix=raw.match(/\b(?:received|eceived|credited|redited)\s+from\s*:?\s*(.+)$/i);
     const trimNarrationSuffix=value=>String(value||"")
       .split(/\s+(?:UPI\s+(?:txn|transaction|ref|reference)|txn\s*id|transaction\s*id|RRN|UTR|note\s*:|remarks?\s*:|₹|INR\b|State\s+Bank\s+of\s+India|HDFC\s+Bank|ICICI\s+Bank|Axis\s+Bank)\b/i)[0]
       .trim();
@@ -332,8 +334,8 @@
     if(!person){
       const stop="(?=\\s+(?:UPI\\s+(?:txn|transaction|ref|reference)|txn\\s*id|transaction\\s*id|RRN|UTR|note\\s*:|remarks?\\s*:|₹|INR\\b)|\\s+[A-Z0-9]{10,}\\b|$)";
       const patterns=[
-        new RegExp("\\b(?:paid|payment|sent|transferred|debited)\\s+to\\s+(.+?)"+stop,"i"),
-        new RegExp("\\b(?:received|credited)\\s+from\\s+(.+?)"+stop,"i"),
+        new RegExp("\\b(?:paid|aid|payment|ayment|sent|ent|transferred|ransferred|debited|ebited)\\s+to\\s+(.+?)"+stop,"i"),
+        new RegExp("\\b(?:received|eceived|credited|redited)\\s+from\\s+(.+?)"+stop,"i"),
         new RegExp("\\b(?:to|payee)\\s*[:\\-]\\s*(.+?)"+stop,"i")
       ];
       for(const pattern of patterns){const match=raw.match(pattern);if(match&&match[1]){person=match[1].trim();break;}}
