@@ -115,7 +115,7 @@
       if(profile){
         const avatar=profile.querySelector(".avatar");if(avatar)avatar.textContent=initials;
         const welcome=profile.querySelector("strong");if(welcome)welcome.textContent=displayName;
-        const detail=profile.querySelector("span");if(detail)detail.textContent=email||"Personal finance workspace";
+        const detail=profile.querySelector(".profile-label > span");if(detail)detail.textContent=email||"Personal finance workspace";
       }
     }catch(error){
       console.error("FINOVA could not open the account workspace:",error);
