@@ -248,6 +248,73 @@
         title="I'm sorry, I can't find that information";
         body="I'd be happy to help, but I can't see information about that in the FINOVA features or account data currently available to me. I don't want to guess or give you an inaccurate answer.<br><br>I'm best at helping with your recorded income, expenses, spending categories, budgets and savings goals, as well as basic money concepts. Could you please rephrase your question or ask me about one of those topics?";
     }
+    if(thanglish){
+      switch(intent){
+        case "greeting":
+          title="👋 Vanakkam! FINOVA-la welcome";
+          body="Unga income, expense, budget, savings goal pathi help pannuren. Loan, interest maadhiri general money topics-aiyum simple-ah explain pannuren. Enna paakanum? 😊";break;
+        case "help":
+          title="✨ Enna help venum?";
+          body="Ippadi kelunga:<br>📊 <b>Indha maasam evlo selavu panniruken?</b><br>🧾 <b>En latest expense enna?</b><br>🏦 <b>Loan edukka munnaadi edhai compare pannanum?</b><br>💡 <b>Fixed, floating interest difference enna?</b><br>💰 <b>En debt-ai epdi manage pannalaam?</b><br><br>Unga FINOVA records base panni account questions-ku answer solren. Live bank rates enakku available illa. Edhula start pannalaam? 😊";break;
+        case "summary":
+          title="💼 Unga FINOVA money summary";
+          body="FINOVA-la record pannina total income: <b>"+money(totalIncome)+"</b><br>Total expenses: <b>"+money(totalExpense)+"</b><br>Net balance: <b>"+money(balance)+"</b><br>Indha maasam income: <b>"+money(monthIncome)+"</b><br>Indha maasam expenses: <b>"+money(monthExpense)+"</b><br><br>Idhu FINOVA-la irukkira transactions mattum base pannina summary. Innum edhai paakanum? 😊";break;
+        case "expenses":
+          title="📊 Unga recorded expenses";
+          body="FINOVA-la record pannina total expense <b>"+money(totalExpense)+"</b> ("+expenses.length+" transactions). Indha maasam <b>"+money(monthExpense)+"</b> ("+thisExpenses.length+" transactions).";break;
+        case "latest_expense":{
+          const latest=expenses.slice().sort((a,b)=>(dateOf(b)?.getTime()||0)-(dateOf(a)?.getTime()||0))[0];
+          title="🧾 Unga latest expense";
+          if(latest){const d=dateOf(latest);const dateLabel=d?d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):(latest.date||"Date unavailable");body="<b>"+escapeHtml(latest.name||"Expense")+"</b> · "+money(latest.amount)+"<br>Category: <b>"+escapeHtml(latest.category||"Other")+"</b><br>Date: "+escapeHtml(dateLabel)+".";}
+          else body="FINOVA-la ippo expense transactions load aagala.";
+          break;
+        }
+        case "previous_month":{
+          const previous=monthItems(expenses,-1);
+          if(lastCategory){const cat=previous.filter(t=>(t.category||"Other").toLowerCase()===lastCategory.toLowerCase());title="📅 "+escapeHtml(lastCategory)+" — pona maasam";body="Pona maasam "+escapeHtml(lastCategory)+"-la <b>"+money(sum(cat))+"</b> ("+cat.length+" transactions) record pannirukeenga.";}
+          else{title="📅 Pona maasa expenses";body="Pona maasam total expense <b>"+money(sum(previous))+"</b> ("+previous.length+" transactions). FINOVA-la record pannina data mattum idhu.";}
+          break;
+        }
+        case "month_compare":{
+          const prev=monthSum(expenses,-1),diff=monthExpense-prev;
+          title="📊 Indha maasam vs pona maasam";
+          body="Indha maasam: <b>"+money(monthExpense)+"</b> ("+thisExpenses.length+" transactions)<br>Pona maasam: <b>"+money(prev)+"</b><br>"+(diff>0?"Indha maasam "+money(diff)+" adhigam.":diff<0?"Indha maasam "+money(Math.abs(diff))+" kammi.":"Rendu maasamum same.")+" Idhu FINOVA records base panni solren.";break;
+        }
+        case "income":
+          title="💰 Unga recorded income";
+          body="FINOVA-la total income <b>"+money(totalIncome)+"</b>. Indha maasam <b>"+money(monthIncome)+"</b> ("+thisIncomes.length+" transactions) record pannirukeenga.";break;
+        case "cashflow":
+          title="💸 Unga income and expense";
+          body="Indha maasam income <b>"+money(monthIncome)+"</b>, expense <b>"+money(monthExpense)+"</b>. Net cash flow <b>"+money(monthIncome-monthExpense)+"</b>. FINOVA-la record pannina transactions mattum.";break;
+        case "top_category":
+          title="🔎 Unga adhiga spending enga?";
+          body=categories.length?"Adhigama expense aana category <b>"+escapeHtml(categories[0].name)+"</b>: <b>"+money(categories[0].amount)+"</b> ("+categories[0].count+" transactions).":"FINOVA-la expense records illa; so top category identify panna mudiyala.";break;
+        case "category_analysis":
+          title="📂 Unga category spending";
+          body="Indha category details keela irukku:<br>"+body+"<br><br>Innum category compare pannanuma? 🙂";break;
+        case "category_breakdown":
+          title="📂 Category-wise expense";
+          body=categories.length?categories.map(x=>"<b>"+escapeHtml(x.name)+"</b>: "+money(x.amount)+" ("+x.count+" transactions)").join("<br>"):"FINOVA-la expense records illa.";break;
+        case "transactions":
+          title="🧾 Unga latest transactions";
+          body=tx.length?tx.slice(0,7).map(t=>escapeHtml(t.date||"Date unavailable")+" · "+escapeHtml(t.name||"Transaction")+" · "+escapeHtml(t.category||"Other")+": <b>"+money(t.amount)+"</b> ("+escapeHtml(t.type||"unknown")+")").join("<br>"):"FINOVA-la transactions load aagala.";break;
+        case "banking_guide":
+          title="🏦 Banking guide";
+          body="Seri, simple-ah explain pannuren 😊<br>"+body;break;
+        case "budget_analysis":
+          title="📊 Unga budget status";
+          body="Unga budget details:<br>"+body;break;
+        case "goal":
+          title="🎯 Unga savings goal";
+          body="Unga savings goal progress:<br>"+body;break;
+        case "unknown":
+          title="😊 Konjam clarify pannunga";
+          body="Unga question purinjukka konjam extra detail venum. Unga latest expense, indha maasa selavu, budget status, loan interest illa debt management pathi kelunga.";break;
+        default:
+          title="😊 Seri, unga kelvi puriyudhu";
+          body="Unga FINOVA question-ku help panren:<br>"+body;
+      }
+    }
     if(intent!=="help")lastIntent=intent;
     if(matchedCategory)lastCategory=matchedCategory.name;
     return "<strong>"+title+"</strong><p>"+body+"</p><span class='sample-tag'>FINOVA BRAIN V7 · FRIENDLY PERSONAL FINANCE GUIDE</span>";
