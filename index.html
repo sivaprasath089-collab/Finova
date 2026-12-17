@@ -194,11 +194,11 @@
 
   <button class="chat-launcher" id="chatLauncher" aria-label="Open FINOVA AI assistant"><span class="chat-launcher-spark">✦</span><span class="chat-launcher-label">Ask FINOVA AI</span><span class="chat-launcher-dot"></span></button>
   <section class="chat-panel" id="chatPanel" aria-label="FINOVA AI assistant" aria-hidden="true">
-    <header class="chat-header"><div class="chat-avatar">F<span>✦</span></div><div class="chat-heading"><strong>FINOVA AI</strong><span><i></i> AI-powered assistant · English</span></div><button id="chatClear" class="chat-clear" type="button" aria-label="Clear chat history" title="Clear chat history">↺</button><button id="chatClose" class="chat-close" aria-label="Close assistant">×</button></header>
-    <div class="chat-trust-note">POWERED BY GEMINI · Your messages are processed by an external AI provider</div>
-    <div class="chat-messages" id="chatMessages" aria-live="polite"><div class="chat-message bot-message"><div class="message-avatar">F</div><div class="message-bubble"><strong>Hey! I'm FINOVA.</strong><p>I'm your AI assistant. Ask me about money, your finances, technology, studies or everyday questions. I always reply in English.</p></div></div></div>
+    <header class="chat-header"><div class="chat-avatar">F<span>✦</span></div><div class="chat-heading"><strong>FINOVA AI</strong><span><i></i> Personal finance assistant · English</span></div><button id="chatClear" class="chat-clear" type="button" aria-label="Clear chat history" title="Clear chat history">↺</button><button id="chatClose" class="chat-close" aria-label="Close assistant">×</button></header>
+    <div class="chat-trust-note">FINOVA AI · FREE ON-DEVICE MODEL · Your messages stay in this browser</div>
+    <div class="chat-messages" id="chatMessages" aria-live="polite"><div class="chat-message bot-message"><div class="message-avatar">F</div><div class="message-bubble"><strong>Hey! I'm FINOVA.</strong><p>I'm your personal finance assistant. Ask about your spending, income, budgets, savings goals or money management. I always reply in English.</p></div></div></div>
     <div class="chat-quick-prompts" id="chatQuickPrompts"><button data-prompt="Show my financial summary">My summary</button><button data-prompt="How much did I earn and spend this month?">Income &amp; spending</button><button data-prompt="Where does most of my money go?">Top spending</button><button data-prompt="Compare this month with last month">Month comparison</button><button data-prompt="Explain compound interest with an example">Learn finance</button><button data-prompt="Give me three practical ways to save money">Saving tips</button></div>
-    <label class="chat-ai-consent" for="chatFinanceConsent"><input id="chatFinanceConsent" type="checkbox"><span><strong>Personalise with my FINOVA data</strong><br>When enabled, a limited summary of your transactions, budgets and savings is sent to Google Gemini. Google's free-tier data may be used to improve its products. Off by default.</span></label>
+    <label class="chat-ai-consent" for="chatFinanceConsent"><input id="chatFinanceConsent" type="checkbox"><span><strong>Personalise with my FINOVA data</strong><br>When enabled, a limited summary of your FINOVA transactions, budgets and savings is processed by the AI model on this device only. It is not sent to an AI provider. Off by default.</span></label>
     <form class="chat-composer" id="chatForm"><input id="chatInput" autocomplete="off" maxlength="1200" placeholder="Message FINOVA AI…" aria-label="Message FINOVA AI"><button type="submit" aria-label="Send message">➤</button></form>
     <div class="chat-footnote">AI-generated answers can be wrong. Never share PINs, CVVs, OTPs, passwords or full card details.</div>
   </section>
@@ -242,7 +242,7 @@
  </form>
 </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=finova-real-ai-chat-20261217"></script>
+  <script src="script.js?v=finova-finance-local-ai-20261217"></script>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>if(window.supabase && window.FINOVA_CONFIG && window.FINOVA_CONFIG.supabaseUrl && !window.FINOVA_CONFIG.supabaseUrl.includes("YOUR_PROJECT_REF")) window.finovaSupabase=window.supabase.createClient(window.FINOVA_CONFIG.supabaseUrl,window.FINOVA_CONFIG.supabaseAnonKey);</script>
