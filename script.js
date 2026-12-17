@@ -359,7 +359,17 @@ render();
     {title:"No-cost EMI caution",detail:"Check processing fees, total payable, foregone cash discounts and late-payment charges. 'No-cost' may not mean zero total cost.",tag:"READ THE TERMS"}
   ];
   const esc=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  function open(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");input.focus();}
+  let brainLoadStarted=false;
+  function loadBrain(){
+    if(window.FINOVA_BRAIN||brainLoadStarted)return;
+    brainLoadStarted=true;
+    const brainScript=document.createElement("script");
+    brainScript.src=new URL("finova-brain.js",document.baseURI).href;
+    brainScript.async=true;
+    brainScript.onerror=()=>{brainLoadStarted=false;brainScript.remove();};
+    document.head.append(brainScript);
+  }
+  function open(){panel.classList.add("open");panel.setAttribute("aria-hidden","false");loadBrain();input.focus();}
   function shut(){panel.classList.remove("open");panel.setAttribute("aria-hidden","true");}
   launcher.addEventListener("click",()=>panel.classList.contains("open")?shut():open());close.addEventListener("click",shut);
   function addMessage(text,who="bot",html=""){
