@@ -221,8 +221,8 @@
         break;
       }
       case "help":
-        title="Of course — here's how I can help";
-        body="You can ask me things like:<br>• <b>What is my balance?</b><br>• <b>How much did I spend this month?</b><br>• <b>Where does most of my money go?</b><br>• <b>Show my budget status.</b><br>• <b>How is my savings goal progressing?</b><br>• <b>Explain compound interest.</b><br><br>I'll answer using the information recorded in your FINOVA account. I don't connect to banks or provide live market information.";
+        title="✨ What can I help you with?";
+        body="Try asking:<br>📊 <b>How much did I spend this month?</b><br>🧾 <b>What was my latest expense?</b><br>🎯 <b>How is my savings goal progressing?</b><br>🏦 <b>What should I compare before taking a loan?</b><br>💡 <b>What is the difference between fixed and floating interest?</b><br>💰 <b>How can I organise my debt?</b><br><br>I'll use your FINOVA records for account questions and explain general money topics in plain language. I don't have live bank rates, offers or access to your bank account. Which topic should we start with? 😊";
         break;
       default:
         title="I'm sorry, I can't find that information";
