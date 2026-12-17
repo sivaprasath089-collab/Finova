@@ -64,13 +64,11 @@
     for(let i=priorMessages.length-1;i>=0;i--){
       const item=priorMessages[i];
       if(!item||item.who!=="bot"||!item.text)continue;
-      const category=availableCategories.find(name=>clean(item.text).includes(clean(name)));
-      if(category){
-        const earlierUser=priorMessages.slice(0,i).reverse().find(entry=>entry&&entry.who==="user");
-        if(earlierUser&&/(where.*money|most.*money|biggest|largest|highest|category)/.test(clean(earlierUser.text))){
-          lastCategory=category;
-          break;
-        }
+      // A category-analysis reply is the authoritative context, even when the
+      // immediately preceding user message was a short follow-up like "Why is it high?"
+      if(clean(item.text).includes("spending analysis")){
+        const category=availableCategories.find(name=>clean(item.text).includes(clean(name)));
+        if(category){lastCategory=category;break;}
       }
     }
     const d=financeData||{},tx=Array.isArray(d.transactions)?d.transactions:[],budgets=Array.isArray(d.budgets)?d.budgets:[];
