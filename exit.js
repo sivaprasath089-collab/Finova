@@ -1,16 +1,5 @@
-/* FINOVA password visibility + user-confirmed exit flow */
+/* FINOVA password fields remain masked + user-confirmed exit flow */
 (() => {
-  document.querySelectorAll("[data-password-target]").forEach(button => {
-    button.addEventListener("click", () => {
-      const input = document.getElementById(button.dataset.passwordTarget);
-      if (!input) return;
-      const reveal = input.type === "password";
-      input.type = reveal ? "text" : "password";
-      button.textContent = reveal ? "Hide" : "Show";
-      button.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
-    });
-  });
-
   const exitButton = document.getElementById("appExitButton");
   const dialog = document.getElementById("exitDialog");
   const skip = document.getElementById("skipExit");
