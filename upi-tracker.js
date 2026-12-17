@@ -404,7 +404,8 @@
     button.disabled=true;status("Safely matching preview rows to existing transactions…");
     try{
       if(!window.FINOVA_DB?.repairTransactionDescriptions)throw new Error("Safe repair is unavailable. Refresh FINOVA and try again.");
-      const result=await window.FINOVA_DB.repairTransactionDescriptions(previewRows);
+      const result=await window.FINOVA_DB.repairTransactionDescriptions(previewRows,message=>status(message));
+      status("Descriptions repaired: "+result.repaired+". Refreshing FINOVA analytics…");
       await window.FINOVA_DB.refreshAccountData();
       status("Description repair complete: "+result.repaired+" repaired, "+result.ambiguous+" skipped as ambiguous, "+result.unmatched+" unmatched, "+(result.invalidRows||0)+" invalid preview rows skipped. "+result.remainingMissing+" missing descriptions remain. Import is disabled to prevent accidental duplicates.");
       $("upiImportBtn").disabled=true;
