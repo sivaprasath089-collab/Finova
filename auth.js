@@ -356,6 +356,27 @@
       if(error)throw error;
       return row;
     },
+    async importTransactions(rows){
+      const {data:{user},error:userError}=await client.auth.getUser();
+      if(userError)throw userError;if(!user)throw new Error("Please sign in first.");
+      if(!Array.isArray(rows)||!rows.length)throw new Error("There are no valid rows to import.");
+      const {data:existing,error:readError}=await client.from("transactions").select("description,category,type,amount,occurred_at").eq("user_id",user.id).order("occurred_at",{ascending:false}).limit(5000);
+      if(readError)throw readError;
+      const key=row=>[String(row.description||"").trim().toLowerCase(),row.type,Number(row.amount).toFixed(2),new Date(row.occurred_at).toISOString().slice(0,10)].join("|");
+      const seen=new Set((existing||[]).map(row=>key(row)));
+      const fresh=[];
+      let duplicates=0;
+      for(const row of rows){
+        const record={user_id:user.id,description:String(row.description).slice(0,180),category:String(row.category||"UPI transfers").slice(0,40),type:row.type,amount:Number(row.amount),occurred_at:new Date(row.occurred_at).toISOString()};
+        const signature=key(record);
+        if(seen.has(signature)){duplicates++;continue;}
+        seen.add(signature);fresh.push(record);
+      }
+      if(!fresh.length)return {imported:0,duplicates};
+      const {data,error}=await client.from("transactions").insert(fresh).select("id");
+      if(error)throw error;
+      return {imported:(data||[]).length,duplicates};
+    },
     async updateTransaction(id,t){
       const {data,error:userError}=await client.auth.getUser();
       if(userError)throw userError;
