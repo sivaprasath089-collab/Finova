@@ -45,7 +45,7 @@ function renderTransactions(){
     amount.textContent=(item.type==="income"?"+ ":"− ")+money(item.amount);
     const actions=document.createElement("div");actions.className="transaction-actions";actions.setAttribute("role","group");actions.setAttribute("aria-label","Actions for "+item.name);
     const edit=document.createElement("button");edit.type="button";edit.className="transaction-action edit";edit.textContent="Edit";edit.style.display="inline-flex";edit.style.visibility="visible";edit.style.opacity="1";edit.setAttribute("aria-label","Edit "+item.name);edit.addEventListener("click",()=>openEditTransaction(item.id));
-    const remove=document.createElement("button");remove.type="button";remove.className="transaction-action delete";remove.textContent="Delete";remove.style.display="inline-flex";remove.style.visibility="visible";remove.style.opacity="1";remove.setAttribute("aria-label","Delete "+item.name);remove.addEventListener("click",()=>deleteTransaction(item.id));
+    const remove=document.createElement("button");remove.type="button";remove.className="transaction-action delete";remove.textContent="Delete";remove.style.display="inline-flex";remove.style.visibility="visible";remove.style.opacity="1";remove.setAttribute("aria-label","Delete "+item.name);remove.addEventListener("click",()=>deleteTransaction(item.id,remove));
     actions.append(edit,remove);
     details.append(title,meta,actions);
     row.append(symbol,details,amount);list.append(row);
@@ -149,10 +149,12 @@ function renderCategoryManagement(){
         const rename=document.createElement("button");rename.type="button";rename.textContent="Rename";rename.addEventListener("click",()=>{
           openRenameCategoryDialog(item.id,item.name);
         });
-        const remove=document.createElement("button");remove.type="button";remove.className="category-delete";remove.textContent="Delete";remove.addEventListener("click",async()=>{
+        const remove=document.createElement("button");remove.type="button";remove.className="category-delete";remove.textContent="Delete";remove.setAttribute("aria-label","Delete custom category "+item.name);remove.addEventListener("click",async()=>{
           if(!window.confirm("Delete the custom category "+item.name+"? This is allowed only when no transaction or budget uses it."))return;
-          try{await window.FINOVA_DB.deleteCategory(item.id);await window.FINOVA_DB.refreshAccountData();document.dispatchEvent(new CustomEvent("finova:category-deleted",{detail:{name:item.name}}));showToast("Category deleted.");}
-          catch(error){showToast("Could not delete category: "+(error.message||"Please try again."));}
+          const originalLabel=remove.textContent;let deleted=false;remove.disabled=true;remove.textContent="Deleting…";remove.setAttribute("aria-busy","true");
+          try{await window.FINOVA_DB.deleteCategory(item.id);deleted=true;document.dispatchEvent(new CustomEvent("finova:category-deleted",{detail:{name:item.name}}));await window.FINOVA_DB.refreshAccountData();showToast("Category deleted.");}
+          catch(error){console.error("FINOVA category delete:",error);showToast(deleted?"Category deleted, but the list could not refresh. Reload FINOVA to sync.":"Could not delete category: "+(error.message||"Please try again."));}
+          finally{remove.disabled=false;remove.textContent=originalLabel;remove.removeAttribute("aria-busy");}
         });
         actions.append(rename,remove);
       }
@@ -238,18 +240,22 @@ function openEditTransaction(id){
   if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
   document.getElementById("transactionName").focus();
 }
-async function deleteTransaction(id){
-  const item=data.transactions.find(transaction=>transaction.id===id);
-  if(!item)return;
+async function deleteTransaction(id,button){
+  const item=data.transactions.find(transaction=>String(transaction.id)===String(id));
+  if(!item){showToast("This transaction is no longer available.");return;}
   if(!window.confirm('Delete "'+item.name+'" ('+money(item.amount)+')? This cannot be undone.'))return;
+  const originalLabel=button?.textContent;let deleted=false;
+  if(button){button.disabled=true;button.textContent="Deleting…";button.setAttribute("aria-busy","true");}
   try{
-    await window.FINOVA_DB.deleteTransaction(id);
-    await window.FINOVA_DB.refreshAccountData();
+    await window.FINOVA_DB.deleteTransaction(item.id);deleted=true;
     document.dispatchEvent(new CustomEvent("finova:transaction-deleted",{detail:{id:item.id,name:item.name,amount:item.amount,type:item.type}}));
+    await window.FINOVA_DB.refreshAccountData();
     showToast("Transaction deleted.");
   }catch(error){
     console.error("FINOVA transaction delete:",error);
-    showToast("Could not delete transaction: "+(error.message||"Please try again."));
+    showToast(deleted?"Transaction deleted, but the list could not refresh. Reload FINOVA to sync.":"Could not delete transaction: "+(error.message||"Please try again."));
+  }finally{
+    if(button){button.disabled=false;button.textContent=originalLabel||"Delete";button.removeAttribute("aria-busy");}
   }
 }
 function closeDialog(){dialog.close();editingTransactionId=null;}
