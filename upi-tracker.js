@@ -111,7 +111,7 @@
     if(current)blocks.push(current);
     for(const block of blocks){
       const ls=block.lines;
-      const partyIndex=ls.findIndex(line=>/^(?:paid\s+to|received\s+from|credited\s+from)\b/i.test(line));
+      const partyIndex=ls.findIndex(line=>/^(?:paid\s+to|received\s+from|credited\s+from|recharge\s+of|bill\s+payment)\b/i.test(line));
       if(partyIndex<0)continue;
       const partyLines=[ls[partyIndex]];
       for(let i=partyIndex+1;i<ls.length;i++){
@@ -122,7 +122,7 @@
       }
       const first=partyLines.join(" ").replace(/\s+/g," ").trim();
       const isIncoming=/^(?:received|credited)\s+from\b/i.test(first);
-      const description=first.replace(/^(?:paid\s+to|received\s+from|credited\s+from)\s*/i,isIncoming?"Received from ":"Paid to ");
+      const description=isIncoming?first.replace(/^(?:received|credited)\s+from\s*/i,"Received from "):first;
       let amount=0;
       for(const line of ls){
         const am=line.match(/(?:₹|INR\s*)\s*([\d,]+(?:\.\d{1,2})?)/i);
