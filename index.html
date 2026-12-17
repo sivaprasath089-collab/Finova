@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css">
-  <link rel="stylesheet" href="style.css?v=finova-upi-import-20261217">
+  <link rel="stylesheet" href="style.css?v=upi-people-analytics-20261217">
 </head>
 <body>
   <section class="auth-gate" id="authGate" hidden><div class="auth-card"><div class="auth-brand"><span class="auth-brand-mark">F</span> FINOVA<span style="color:#c9a45e">.</span></div><div class="eyebrow">YOUR WEALTH. YOUR WAY.</div><h1 id="authModeLabel">Welcome back</h1><p>Sign in to securely access your personal finance workspace.</p><form id="authForm"><label class="auth-field">Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label><label class="auth-field">Password<input id="authPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label><label class="auth-field" id="confirmField" hidden>Confirm password<input id="authPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter your password"></label><button class="auth-submit" id="authSubmit" type="submit">Sign in</button></form><button class="auth-toggle" id="forgotPassword" type="button">Forgot password?</button><button class="auth-toggle" id="authToggle" type="button">New to FINOVA? Create an account</button><div class="auth-status" id="authStatus" role="status" aria-live="polite"></div><div class="auth-security">Protected by Supabase authentication. Your finance records are private to your account. Never share OTPs, passwords, card numbers or CVV.</div></div></section>
@@ -140,6 +140,20 @@
           </div>
           <div class="upi-actions"><button class="primary-button" id="upiPreviewBtn" type="button" disabled>Preview statement</button><span id="upiStatus" role="status" aria-live="polite">Your statement stays in this browser until you confirm an import.</span></div>
           <div id="upiPreviewWrap" class="upi-preview-wrap" hidden><div class="upi-preview-head"><strong id="upiPreviewCount">Preview</strong><button class="subtle-button" id="upiImportBtn" type="button" disabled>Import valid rows →</button></div><div class="upi-table-scroll"><table class="upi-table"><thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody id="upiPreviewRows"></tbody></table></div></div>
+          <div class="upi-analytics" id="upiAnalytics">
+            <div class="upi-analytics-heading"><div><div class="eyebrow">PAYMENT BEHAVIOUR</div><h3>Your UPI spending analytics</h3><p>See how often you send money, who receives it and which people you pay repeatedly.</p></div><label class="upi-period-label">Period<select id="upiAnalyticsPeriod" class="form-field"><option value="all">All recorded time</option><option value="month">This month</option><option value="30">Last 30 days</option></select></label></div>
+            <div class="upi-analytics-metrics">
+              <article><span>Total money sent</span><strong id="upiSentTotal">₹0</strong><small id="upiSentCount">0 outgoing payments</small></article>
+              <article><span>People paid</span><strong id="upiPeopleCount">0</strong><small>Unique recipients identified</small></article>
+              <article><span>Most paid person</span><strong id="upiTopPerson">—</strong><small id="upiTopPersonMeta">No recipient data yet</small></article>
+              <article><span>Money received</span><strong id="upiReceivedTotal">₹0</strong><small id="upiReceivedCount">0 incoming payments</small></article>
+            </div>
+            <div class="upi-analytics-columns">
+              <section class="upi-analytics-panel"><div class="upi-analytics-panel-head"><div><h4>Who you pay</h4><p>Ranked by number of payments</p></div><span id="upiRecipientCount">0 recipients</span></div><div class="upi-recipient-table-wrap"><table class="upi-recipient-table"><thead><tr><th>Person / payee</th><th>Times paid</th><th>Total sent</th><th>Average</th></tr></thead><tbody id="upiRecipientRows"><tr><td colspan="4">Import a statement to see recipient insights.</td></tr></tbody></table></div></section>
+              <section class="upi-analytics-panel"><div class="upi-analytics-panel-head"><div><h4>Repeated payments</h4><p>People you paid more than once</p></div></div><div id="upiRepeatPeople" class="upi-repeat-list"><p>Repeated recipients will appear here.</p></div></section>
+            </div>
+            <p class="upi-analytics-note" id="upiAnalyticsNote">Analytics are calculated from transactions saved in your signed-in FINOVA account. Recipient names are inferred from statement descriptions, so check ambiguous labels.</p>
+          </div>
           <p class="upi-privacy">Security: never upload a statement containing full account numbers, card numbers, PINs, CVVs or passwords. FINOVA only needs date, description, debit/credit and amount.</p>
         </section>
 
@@ -264,7 +278,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="auth.js?v=finova-upi-import-20261217b"></script>
-  <script src="upi-tracker.js?v=navi-pdf-layout-fix-20261217"></script>
+  <script src="upi-tracker.js?v=upi-people-analytics-20261217"></script>
   <script src="exit.js?v=finova-password-mask-20261217"></script>
 </body>
 </html>
