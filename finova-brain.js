@@ -19,7 +19,7 @@
       [/\b(?:varumanam|varumaanam|sambalam|sampalam)\b/g,"income"],
       [/\b(?:evlo|evalavu|evvalavu|ethana)\b/g,"how much"],
       [/\b(?:enna|yennanga)\b/g,"what"],[/\b(?:epdi|eppadi)\b/g,"how"],
-      [/\b(?:ennoda|enoda|en|enakku)\b/g,"my"],[/\bunga\b/g,"your"],[/\benga\b/g,"where"],
+      [/\b(?:ennoda|enoda|en|enakku|ennaku|enaku)\b/g,"my"],[/\bunga\b/g,"your"],[/\benga\b/g,"where"],
       [/\bpanam\b/g,"money"],[/\b(?:poguthu|pogudhu|porathu)\b/g,"going"],
       [/\b(?:adhigama|athigama)\b/g,"most"],[/\b(?:panniruken|panninen|paniruken)\b/g,"recorded"],
       [/\b(?:irukku|iruku)\b/g,"is"],[/\bserthu\b/g,"and"]
