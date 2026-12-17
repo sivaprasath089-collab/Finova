@@ -573,3 +573,180 @@ body.light-theme .chat-ai-consent strong{color:#71572a}
   #profileDialog .dialog-actions{grid-template-columns:minmax(0,1fr)}
   #profileDialog .profile-photo-row{flex-wrap:wrap}
 }
+
+
+/* FINOVA UPI tracker — dedicated mobile layout correction */
+#upi-tracker{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+}
+#upi-tracker .card-heading,
+#upi-tracker .upi-analytics-heading,
+#upi-tracker .upi-preview-head{
+  min-width:0;
+}
+#upi-tracker .card-heading>div,
+#upi-tracker .upi-analytics-heading>div{
+  min-width:0;
+}
+#upi-tracker .upi-tag{
+  flex:0 1 auto;
+  max-width:100%;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#upi-tracker .muted-copy,
+#upi-tracker .upi-privacy,
+#upi-tracker .upi-analytics-note{
+  overflow-wrap:anywhere;
+}
+@media(max-width:650px){
+  #upi-tracker{
+    padding:15px;
+    margin:14px 0;
+  }
+  #upi-tracker .card-heading{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  #upi-tracker .card-heading h2{
+    font-size:17px;
+    line-height:1.3;
+    overflow-wrap:anywhere;
+  }
+  #upi-tracker .upi-import-grid{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+    margin:14px 0;
+  }
+  #upi-tracker .upi-file-label{
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    padding:14px;
+  }
+  #upi-tracker .upi-file-label input{
+    display:block;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    white-space:normal;
+  }
+  #upi-tracker .upi-options{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:11px;
+    width:100%;
+    min-width:0;
+  }
+  #upi-tracker .upi-options label,
+  #upi-tracker .upi-options select{
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+  }
+  #upi-tracker .upi-actions{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:10px;
+    width:100%;
+  }
+  #upi-tracker .upi-actions button{
+    width:100%;
+    min-height:44px;
+  }
+  #upi-tracker .upi-actions #upiStatus{
+    display:block;
+    width:100%;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+  }
+  #upi-tracker .upi-preview-head{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:8px;
+  }
+  #upi-tracker .upi-preview-head button{
+    align-self:flex-start;
+    min-height:40px;
+  }
+  #upi-tracker .upi-table-scroll,
+  #upi-tracker .upi-recipient-table-wrap{
+    display:block;
+    width:100%;
+    max-width:100%;
+    overflow-x:auto;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  #upi-tracker .upi-table{min-width:560px}
+  #upi-tracker .upi-analytics{
+    width:100%;
+    min-width:0;
+    margin-top:20px;
+    padding-top:17px;
+  }
+  #upi-tracker .upi-analytics-heading{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:12px;
+  }
+  #upi-tracker .upi-period-label{
+    display:grid;
+    width:100%;
+    min-width:0;
+  }
+  #upi-tracker .upi-period-label select{
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+  }
+  #upi-tracker .upi-analytics-metrics{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+  }
+  #upi-tracker .upi-analytics-metrics article{
+    min-width:0;
+    padding:11px;
+  }
+  #upi-tracker .upi-analytics-metrics article strong{
+    font-size:clamp(15px,4.5vw,18px);
+    overflow-wrap:anywhere;
+  }
+  #upi-tracker .upi-analytics-columns{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:11px;
+  }
+  #upi-tracker .upi-analytics-panel{
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    padding:11px;
+  }
+  #upi-tracker .upi-analytics-panel-head{
+    flex-wrap:wrap;
+  }
+  #upi-tracker .upi-recipient-table{
+    min-width:430px;
+  }
+  #upi-tracker .upi-repeat-item{
+    align-items:flex-start;
+  }
+}
+@media(max-width:390px){
+  #upi-tracker{padding:12px}
+  #upi-tracker .upi-analytics-metrics{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
