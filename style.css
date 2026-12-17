@@ -425,3 +425,51 @@ body.light-theme .chat-ai-consent strong{color:#71572a}
 .upi-analytics-note{margin:12px 0 0;font-size:8px}
 @media(max-width:760px){.upi-analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.upi-analytics-columns{grid-template-columns:1fr}}
 @media(max-width:520px){.upi-analytics-heading{flex-direction:column}.upi-period-label{width:100%}.upi-analytics-metrics article{padding:11px}.upi-analytics-metrics article strong{font-size:17px}.upi-analytics-panel{padding:11px}}
+
+
+/* FINOVA mobile usability and responsive hardening pass — shared desktop/mobile app */
+@media (max-width:650px){
+  html,body{width:100%;max-width:100%;overflow-x:clip}
+  body{-webkit-text-size-adjust:100%;overscroll-behavior-y:contain}
+  .app-shell,.main-area,.page-content{width:100%;max-width:100%;min-width:0}
+  .page-content>*{min-width:0;max-width:100%}
+  .section-block,.dashboard-grid,.lower-grid,.surface-card,.metric-card,.insight-card,.ai-tool-card{min-width:0;max-width:100%}
+  .topbar{padding-top:env(safe-area-inset-top);min-height:62px}
+  .sidebar{padding-bottom:max(22px,env(safe-area-inset-bottom))}
+  button,a,select,input[type=checkbox],input[type=radio],.profile-photo-upload,.upi-file-label{touch-action:manipulation}
+  button,.nav-link,.transaction-action,.category-row-actions button,.dialog-actions button{min-height:40px}
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px;max-width:100%;box-sizing:border-box}
+  .page-heading,.section-title-row,.card-heading,.upi-analytics-heading{min-width:0;flex-wrap:wrap}
+  .page-heading>*{min-width:0}
+  .metrics-grid,.ai-tools-grid,.profile-grid,.upi-import-grid,.upi-options{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .transaction-toolbar{flex-wrap:wrap}
+  .transaction-toolbar .search-box{flex:1 1 100%;min-width:0}
+  .transaction-toolbar select{flex:1 1 100%;width:100%;min-width:0}
+  .transaction-list,.upi-table-scroll,.upi-recipient-table-wrap,.all-transactions-content{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .transaction-row,.upi-repeat-item{min-width:0;overflow-wrap:anywhere}
+  .transaction-details,.transaction-details strong,.transaction-details span{min-width:0;overflow-wrap:anywhere}
+  dialog{box-sizing:border-box;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain}
+  .transaction-dialog,.more-info-dialog,.exit-dialog,#budgetDialog{width:calc(100vw - 20px);max-width:520px}
+  .profile-dialog{width:calc(100vw - 16px);max-width:680px;max-height:calc(100dvh - 16px);padding:14px}
+  .profile-dialog .profile-grid{grid-template-columns:minmax(0,1fr)}
+  .profile-dialog .profile-country-field{grid-column:auto}
+  .dialog-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .dialog-actions button{flex:1 1 120px}
+  .notification-panel,.more-menu{max-width:calc(100vw - 20px)}
+  .chat-panel{width:min(420px,calc(100vw - 20px));max-width:calc(100vw - 20px);right:10px;bottom:max(72px,calc(env(safe-area-inset-bottom) + 64px))}
+  .chat-composer input{min-width:0;font-size:16px}
+  .upi-analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .upi-analytics-columns{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:390px){
+  .metrics-grid,.ai-tools-grid,.upi-analytics-metrics{grid-template-columns:minmax(0,1fr)}
+  .topbar .top-actions{gap:5px}
+  .page-content{padding-left:10px;padding-right:10px}
+  .surface-card,.insight-card{padding:12px}
+  .profile-photo-row{align-items:flex-start;gap:10px;padding:10px}
+  .all-transactions-header{gap:10px}
+}
+@media (max-width:650px) and (orientation:landscape){
+  dialog{max-height:calc(100dvh - 12px)}
+  .profile-dialog{max-height:calc(100dvh - 12px)}
+}
