@@ -41,9 +41,20 @@
     try{
       await loadUserData(user.id);
       gate.hidden=true;app.hidden=false;
-      const label=document.querySelector(".side-user strong");if(label)label.textContent=user.email||"FINOVA member";
+      const email=String(user.email||"");
+      const metadata=user.user_metadata||{};
+      const fullName=String(metadata.full_name||metadata.name||metadata.display_name||[metadata.first_name,metadata.last_name].filter(Boolean).join(" ")||"").trim();
+      const emailName=(email.split("@")[0]||"FINOVA member").replace(/[._-]+/g," ").replace(/\b\w/g,char=>char.toUpperCase()).trim();
+      const displayName=fullName||emailName||"FINOVA member";
+      const initials=(fullName||email.split("@")[0]||"F").split(/[\s._-]+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"F";
+      const label=document.querySelector(".side-user strong");if(label)label.textContent=email||displayName;
       const pill=document.querySelector(".demo-pill");if(pill)pill.textContent="PRIVATE ACCOUNT";
-      const welcome=document.querySelector(".top-profile strong");if(welcome)welcome.textContent="Welcome back";
+      const profile=document.querySelector(".top-profile");
+      if(profile){
+        const avatar=profile.querySelector(".avatar");if(avatar)avatar.textContent=initials;
+        const welcome=profile.querySelector("strong");if(welcome)welcome.textContent=displayName;
+        const detail=profile.querySelector("span");if(detail)detail.textContent=email||"Personal finance workspace";
+      }
     }catch(error){
       console.error("FINOVA could not open the account workspace:",error);
       showGate();
