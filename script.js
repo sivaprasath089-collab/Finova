@@ -133,7 +133,7 @@ document.getElementById("renameCategoryForm").addEventListener("submit",async ev
     await window.FINOVA_DB.renameCategory(renamingCategoryId,form.elements.name.value);
     await window.FINOVA_DB.refreshAccountData();
     document.getElementById("renameCategoryDialog").close();renamingCategoryId=null;
-    showToast("Category renamed. Existing records were updated.");
+    document.dispatchEvent(new CustomEvent("finova:category-updated",{detail:{name:form.elements.name.value.trim()}}));showToast("Category renamed. Existing records were updated.");
   }catch(error){showToast("Could not rename category: "+(error.message||"Please try again."));}
   finally{button.disabled=false;}
 });
@@ -151,7 +151,7 @@ function renderCategoryManagement(){
         });
         const remove=document.createElement("button");remove.type="button";remove.className="category-delete";remove.textContent="Delete";remove.addEventListener("click",async()=>{
           if(!window.confirm("Delete the custom category "+item.name+"? This is allowed only when no transaction or budget uses it."))return;
-          try{await window.FINOVA_DB.deleteCategory(item.id);await window.FINOVA_DB.refreshAccountData();showToast("Category deleted.");}
+          try{await window.FINOVA_DB.deleteCategory(item.id);await window.FINOVA_DB.refreshAccountData();document.dispatchEvent(new CustomEvent("finova:category-deleted",{detail:{name:item.name}}));showToast("Category deleted.");}
           catch(error){showToast("Could not delete category: "+(error.message||"Please try again."));}
         });
         actions.append(rename,remove);
@@ -173,7 +173,7 @@ const FinovaNotifications=(()=>{
  const add=(title,message,icon="•")=>{items.unshift({title,message,icon,at:new Date().toISOString(),read:false});items=items.slice(0,80);persist();render();},read=()=>{items=items.map(x=>({...x,read:true}));persist();render();},load=()=>{try{items=JSON.parse(localStorage.getItem(key())||"[]");if(!Array.isArray(items))items=[];}catch(e){items=[];}render();};
  toggle?.addEventListener("click",e=>{e.stopPropagation();const opening=panel.hidden;panel.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));if(opening)read();});document.addEventListener("click",e=>{if(!e.target.closest(".notification-wrap")&&panel){panel.hidden=true;toggle?.setAttribute("aria-expanded","false");}});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&panel){panel.hidden=true;toggle?.setAttribute("aria-expanded","false");}});mark?.addEventListener("click",read);document.addEventListener("finova:account-ready",load);
  document.addEventListener("finova:transaction-added",e=>{const t=e.detail||{};add(t.type==="income"?"Income recorded":"Expense recorded",(t.name||"Transaction")+" · "+money(t.amount)+" · "+(t.category||"Uncategorised"),t.type==="income"?"↙":"↗");if(t.type==="expense"){const b=data.budgets.find(x=>x.name.toLowerCase()===String(t.category).toLowerCase());if(b&&b.limit>0){const pct=b.spent/b.limit;if(pct>=1)add("Budget limit exceeded",t.category+" has reached "+Math.round(pct*100)+"% of its monthly budget.","!");else if(pct>=.8)add("Budget almost used",t.category+" has used "+Math.round(pct*100)+"% of its monthly budget.","!");}}});
- document.addEventListener("finova:transaction-updated",e=>{const t=e.detail||{};add("Transaction updated",(t.name||"A transaction")+" was successfully updated · "+money(t.amount),"✎");});document.addEventListener("finova:transaction-deleted",e=>{const t=e.detail||{};add("Transaction deleted",(t.name||"A transaction")+" · "+money(t.amount),"−");});document.addEventListener("finova:budget-saved",e=>{const b=e.detail||{};add("Budget updated",(b.name||"Your category")+" monthly limit is now "+money(b.limit)+".","◎");});load();return {add,render};
+ document.addEventListener("finova:transaction-updated",e=>{const t=e.detail||{};add("Transaction updated",(t.name||"A transaction")+" was successfully updated · "+money(t.amount),"✎");});document.addEventListener("finova:transaction-deleted",e=>{const t=e.detail||{};add("Transaction deleted",(t.name||"A transaction")+" · "+money(t.amount),"−");});document.addEventListener("finova:budget-saved",e=>{const b=e.detail||{};add("Budget updated",(b.name||"Your category")+" monthly limit is now "+money(b.limit)+".","◎");});document.addEventListener("finova:category-added",e=>{const c=e.detail||{};add("Category added",(c.name||"A category")+" was added to your account.","▦");});document.addEventListener("finova:category-updated",e=>{const c=e.detail||{};add("Category updated",(c.name||"A category")+" was updated.","✎");});document.addEventListener("finova:category-deleted",e=>{const c=e.detail||{};add("Category deleted",(c.name||"A category")+" was removed.","−");});document.addEventListener("finova:profile-saved",e=>{const p=e.detail||{};add("Profile saved successfully",p.created?"Your FINOVA profile has been completed.":"Your profile information was updated successfully.","✓");});load();return {add,render};
 })();
 const descriptionSuggestion=document.getElementById("descriptionSuggestion");
 const transactionNameInput=document.getElementById("transactionName");
@@ -318,7 +318,7 @@ document.getElementById("categoryForm").addEventListener("submit",async event=>{
   button.disabled=true;
   try{
     await window.FINOVA_DB.addCategory({name:form.elements.name.value,type:form.elements.type.value});
-    form.reset();await window.FINOVA_DB.refreshAccountData();showToast("Category added successfully.");
+    const categoryName=form.elements.name.value.trim();form.reset();await window.FINOVA_DB.refreshAccountData();document.dispatchEvent(new CustomEvent("finova:category-added",{detail:{name:categoryName}}));showToast("Category added successfully.");
   }catch(error){showToast("Could not add category: "+(error.message||"Please try again."));}
   finally{button.disabled=false;}
 });
