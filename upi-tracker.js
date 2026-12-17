@@ -158,6 +158,43 @@
     if(!recognised.join("\n").trim())throw new Error("OCR could not read text from this PDF. Try a clearer scan or download CSV/Excel.");
     return parsePDFText(recognised.join("\n"),forcedType);
   }
+  async function readImageStatement(file,forcedType){
+    if(!window.Tesseract){
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        script.onload=()=>window.Tesseract?resolve():reject(new Error("OCR engine did not initialise."));
+        script.onerror=()=>reject(new Error("Could not load OCR. Check your internet connection."));
+        document.head.appendChild(script);
+      });
+    }
+    status("Reading image locally with OCR…");
+    const result=await window.Tesseract.recognize(file,"eng");
+    return parsePDFText(result.data.text||"",forcedType);
+  }
+  function parseCamtXml(xml,forcedType){
+    const doc=new DOMParser().parseFromString(xml,"application/xml");
+    if(doc.querySelector("parsererror"))throw new Error("This XML file is not a valid bank statement.");
+    const entries=[...doc.getElementsByTagNameNS("*","Ntry")];
+    const out=[];
+    for(const entry of entries){
+      const amountNode=entry.getElementsByTagNameNS("*","Amt")[0];
+      const dateNode=entry.getElementsByTagNameNS("*","BookgDt")[0]||entry.getElementsByTagNameNS("*","ValDt")[0];
+      const dateText=dateNode?.getElementsByTagNameNS("*","Dt")[0]?.textContent||dateNode?.getElementsByTagNameNS("*","DtTm")[0]?.textContent||"";
+      const amount=amountNode?.textContent||"";
+      const indicator=entry.getElementsByTagNameNS("*","CdtDbtInd")[0]?.textContent||"";
+      const type=/CRDT/i.test(indicator)?"income":/DBIT/i.test(indicator)?"expense":forcedType==="auto"?"":forcedType;
+      const party=entry.getElementsByTagNameNS("*","Cdtr")[0]?.getElementsByTagNameNS("*","Nm")[0]?.textContent||
+        entry.getElementsByTagNameNS("*","Dbtr")[0]?.getElementsByTagNameNS("*","Nm")[0]?.textContent||"";
+      const info=entry.getElementsByTagNameNS("*","AddtlNtryInf")[0]?.textContent||"";
+      const reference=entry.getElementsByTagNameNS("*","Ustrd")[0]?.textContent||"";
+      const description=[party,info,reference].filter(Boolean).join(" · ")||"Bank transaction";
+      const row=makeRow(dateText,description,amount,type,$("upiCategory").value);
+      if(row)out.push(row);
+    }
+    if(!out.length)throw new Error("No CAMT bank entries found in this XML. Unsupported XML statement layout.");
+    return out;
+  }
   async function readFile(file,forcedType) {
     const ext=(file.name.split(".").pop()||"").toLowerCase();
     if(["csv","txt","tsv"].includes(ext)){
@@ -167,6 +204,8 @@
       return mapMatrix(parseDelimited(text.replace(/^\uFEFF/,"")),forcedType);
     }
     if(ext==="ofx"||ext==="qfx")return parseOFX(await file.text(),forcedType);
+    if(ext==="xml")return parseCamtXml(await file.text(),forcedType);
+    if(["png","jpg","jpeg","webp","bmp","tif","tiff"].includes(ext))return readImageStatement(file,forcedType);
     if(ext==="qif")return parseQIF(await file.text(),forcedType);
     if(ext==="json"){
       const data=JSON.parse(await file.text());
