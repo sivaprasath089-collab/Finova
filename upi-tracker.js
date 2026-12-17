@@ -67,9 +67,9 @@
     let result=clean(description);
     const lookup=new Map(importPayeeAliases.map(([raw,correct])=>[raw.toLowerCase(),correct]));
     const alternatives=[...importPayeeAliases].sort((a,b)=>b[0].length-a[0].length)
-      .map(([raw])=>raw.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$&").replace(/ /g,"\\\\s+"));
+      .map(([raw])=>raw.replace(/ /g,"\\s+"));
     const pattern=new RegExp("(^|[^A-Za-z0-9])("+alternatives.join("|")+")(?=$|[^A-Za-z0-9])","gi");
-    return result.replace(pattern,(match,prefix,name)=>prefix+lookup.get(name.toLowerCase().replace(/\\\\s+/g," ").trim()));
+    return result.replace(pattern,(match,prefix,name)=>prefix+lookup.get(name.toLowerCase().replace(/\s+/g," ").trim()));
   }
   function makeRow(dateValue,description,amount,type,category) {
     const date=parseDate(dateValue),desc=normalizeImportedPayee(description),value=amountValue(amount);
