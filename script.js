@@ -575,7 +575,7 @@ function escapeFinovaHTML(value){return String(value??"").replace(/[&<>"']/g,cha
  const byCategory=()=>expenses().reduce((acc,t)=>{const key=t.category||"Other";acc[key]=(acc[key]||0)+Number(t.amount||0);return acc;},{});
  function track(){
   const groups=byCategory(),entries=Object.entries(groups).sort((a,b)=>b[1]-a[1]),total=entries.reduce((s,x)=>s+x[1],0),top=entries[0];
-  $("aiExpenseBreakdown").innerHTML=entries.length?'<div class="ai-result-row"><span>Total recorded expenses</span><strong>'+fmt(total)+'</strong></div>'+entries.slice(0,4).map(([k,v])=>'<div class="ai-result-row"><span>'+k+'</span><strong>'+fmt(v)+' · '+(total?Math.round(v/total*100):0)+'%</strong></div>').join("")+(top?'<p class="ai-positive">Largest category: '+escapeFinovaHTML(top[0])+'. Review this category first for possible savings.</p>':""):'No expense transactions recorded yet. Add a transaction to begin tracking.';
+  $("aiExpenseBreakdown").innerHTML=entries.length?'<div class="ai-result-row"><span>Total recorded expenses</span><strong>'+fmt(total)+'</strong></div>'+entries.slice(0,4).map(([k,v])=>'<div class="ai-result-row"><span>'+escapeFinovaHTML(k)+'</span><strong>'+fmt(v)+' · '+(total?Math.round(v/total*100):0)+'%</strong></div>').join("")+(top?'<p class="ai-positive">Largest category: '+escapeFinovaHTML(top[0])+'. Review this category first for possible savings.</p>':""):'No expense transactions recorded yet. Add a transaction to begin tracking.';
  }
  function plan(){
   const income=Math.max(0,Number($("planIncome").value)||0),fixed=Math.max(0,Number($("planFixed").value)||0),save=Math.max(0,Number($("planSavings").value)||0),left=income-fixed-save;
@@ -589,7 +589,7 @@ function escapeFinovaHTML(value){return String(value??"").replace(/[&<>"']/g,cha
  }
  function saveTips(){
   const groups=byCategory(),entries=Object.entries(groups).sort((a,b)=>b[1]-a[1]),top=entries[0],goal=data.goal||{name:"your savings goal",saved:0,target:0},gap=Math.max(0,Number(goal.target)-Number(goal.saved));
-  const tip=top?"Review "+top[0]+" spending ("+fmt(top[1])+" recorded in your account). Try setting a weekly cap 10% lower next month.":"Start by recording a few expenses so FINOVA can identify a category to optimise.";
+  const tip=top?"Review "+escapeFinovaHTML(top[0])+" spending ("+fmt(top[1])+" recorded in your account). Try setting a weekly cap 10% lower next month.":"Start by recording a few expenses so FINOVA can identify a category to optimise.";
   $("aiSavingsResult").innerHTML='<strong>'+tip+'</strong><div class="ai-result-row"><span>Current goal</span><b>'+escapeFinovaHTML(goal.name)+'</b></div><div class="ai-result-row"><span>Remaining to goal</span><strong>'+fmt(gap)+'</strong></div><p>Automate a realistic transfer after income arrives, keep an emergency buffer, and avoid cutting essential spending to meet a target.</p>';
  }
  $("refreshExpenseInsights").addEventListener("click",track);$("createBudgetPlan").addEventListener("click",plan);$("runExpenseForecast").addEventListener("click",forecast);$("getSavingsTips").addEventListener("click",saveTips);
