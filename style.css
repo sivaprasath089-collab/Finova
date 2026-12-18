@@ -785,3 +785,50 @@ body.light-theme .chat-ai-consent strong{color:#71572a}
 #upi-tracker .upi-analytics-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
 #upi-tracker .upi-analytics-panel{min-width:0}
 @media(max-width:760px){#upi-tracker .upi-analytics-columns{grid-template-columns:minmax(0,1fr)}}
+
+
+/* UPI mobile file chooser: keep the native control compact and contained.
+   The label remains the accessible click target; the hidden input still opens
+   the system picker, while the visible Browse files affordance stays tidy. */
+@media(max-width:650px){
+  #upi-tracker .upi-file-label{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:9px;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+  }
+  #upi-tracker .upi-file-label input[type="file"]{
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    padding:0!important;
+    margin:-1px!important;
+    overflow:hidden!important;
+    clip:rect(0,0,0,0)!important;
+    clip-path:inset(50%)!important;
+    white-space:nowrap!important;
+    border:0!important;
+  }
+  #upi-tracker .upi-file-label::after{
+    content:"Browse files";
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:38px;
+    padding:0 14px;
+    border:1px solid #76613a;
+    border-radius:7px;
+    background:#29271f;
+    color:var(--gold-light);
+    font-size:10px;
+    font-weight:700;
+  }
+  #upi-tracker .upi-file-label:focus-within{
+    outline:2px solid var(--gold-light);
+    outline-offset:3px;
+  }
+}
