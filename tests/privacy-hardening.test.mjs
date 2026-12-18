@@ -6,4 +6,6 @@ test("UPI importer does not contain statement-specific payee alias dictionaries"
   const source = await readFile(new URL("../upi-tracker.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /importPayeeAliases|normalizeImportedPayee|verifiedPayeeAliases/);
   assert.match(source, /desc=clean\(description\)/);
+  assert.match(source, /function makeRow/);
+  assert.match(source, /if\(!person\|\//);
 });
