@@ -53,6 +53,7 @@
     }
     throw new Error("Couldn't identify statement columns. Include a date, description/narration and amount or debit/credit columns.");
   }
+  function makeRow(dateValue,description,amount,type,category) {
     const date=parseDate(dateValue),desc=clean(description),value=amountValue(amount);
     if(!date||!desc||!value||!type)return null;
     return {name:desc.slice(0,180),category,type,amount:value,occurred_at:new Date(date.getFullYear(),date.getMonth(),date.getDate(),12).toISOString()};
@@ -350,6 +351,7 @@
       .replace(/\s+(?:State\s+Bank\s+of\s+India|HDFC\s+Bank|ICICI\s+Bank|Axis\s+Bank).*$/i,"")
       .replace(/\s+[–—-]\s*\d{6,}.*$/,"")
       .replace(/^[*:\-| ]+|[*:\-| ]+$/g,"").trim();
+    if(!person||/^(UPI|VPA|PAYMENT|TRANSFER|DEBIT|CREDIT|DR|CR)$/i.test(person))person="";
     return {person:person.slice(0,90),direction};
   }
   function analyticsDate(t){const raw=t.occurredAt||t.occurred_at||t.date;const d=raw?new Date(raw):null;return d&&!Number.isNaN(d.getTime())?d:null;}
