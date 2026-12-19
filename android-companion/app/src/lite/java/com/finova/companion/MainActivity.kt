@@ -163,7 +163,7 @@ class MainActivity : Activity() {
         monitor.setOnClickListener {
             val enabling = !prefs.getBoolean(CompanionPrefs.KEY_MONITORING_ENABLED, false)
             if (enabling && !SupabaseSync.hasSession(this)) {
-                status.text = "Connect your FINOVA account before enabling capture."
+                status.text = "Sign in once on the FINOVA page, then open UPI capture again."
                 return@setOnClickListener
             }
             if (enabling && !hasNotificationAccess()) {
@@ -250,11 +250,11 @@ class MainActivity : Activity() {
         if (!::webView.isInitialized) return
         webView.evaluateJavascript("(window.FINOVA_NATIVE_SESSION_JSON || 'null')") { value ->
             runCatching {
-                if (value == null || value == "null") {
+                val decoded = if (value == null) null else org.json.JSONArray("[$value]").opt(0) as? String
+                if (decoded.isNullOrBlank() || decoded == "null") {
                     SupabaseSync.updateWebSession(this, null)
                 } else {
-                    val sessionJson = org.json.JSONArray("[$value]").getString(0)
-                    val token = org.json.JSONObject(sessionJson).optString("access_token")
+                    val token = org.json.JSONObject(decoded).optString("access_token")
                     SupabaseSync.updateWebSession(this, token.takeIf { it.isNotBlank() })
                 }
                 refreshUpiButton()
