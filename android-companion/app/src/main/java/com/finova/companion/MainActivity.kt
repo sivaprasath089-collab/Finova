@@ -83,6 +83,10 @@ class MainActivity : Activity() {
             text = "Grant Android notification access"
             setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         }
+        val dashboardButton = Button(this).apply {
+            text = "Open FINOVA dashboard"
+            setOnClickListener { startActivity(Intent(this@MainActivity, DashboardActivity::class.java)) }
+        }
         val privacy = label(
             "Privacy: Notification Access is sensitive. FINOVA filters supported payment apps and parses locally. Only merchant, amount, direction, category, timestamp and reference ID (if found) are synced after sign-in. Raw notification text, OTPs, UPI PINs, passwords and unrelated notifications are not uploaded."
         , 13f)
@@ -96,6 +100,7 @@ class MainActivity : Activity() {
         root.addView(status)
         root.addView(monitorButton)
         root.addView(settingsButton)
+        root.addView(dashboardButton)
         root.addView(privacy)
         setContentView(root)
         refreshState()
