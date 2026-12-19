@@ -11,7 +11,7 @@ data class ParsedPayment(
 object PaymentParser {
     private val amountRegex = Regex("(?:₹|INR|Rs\\.?\\s*)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)", RegexOption.IGNORE_CASE)
     private val transactionIdRegex = Regex(
-        "(?:upi\\s*(?:transaction|txn)?\\s*(?:id|ref(?:erence)?(?:\\s*(?:no|number))?)|utr(?:\\s*(?:no|number))?|txn\\s*id)\\s*[:#-]?\\s*([A-Z0-9-]{8,35})",
+        "(?:upi\\s*(?:transaction|txn)?\\s*(?:id|ref(?:erence)?(?:\\s*(?:no|number|id))?)|utr(?:\\s*(?:no|number))?|txn\\s*id)\\s*[:#-]?\\s*([A-Z0-9-]{8,35})",
         RegexOption.IGNORE_CASE
     )
     private val debitWords = listOf("paid", "debited", "sent", "transferred", "spent", "payment successful")
