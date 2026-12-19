@@ -82,7 +82,18 @@ class MainActivity : Activity() {
         monitorButton = Button(this).apply { setOnClickListener { confirmMonitoringChange() } }
         val settingsButton = Button(this).apply {
             text = "Grant Android notification access"
-            setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Before granting notification access")
+                    .setMessage(
+                        "Android's Notification Access is broad: while enabled, the operating system can deliver notification content from apps on this device to FINOVA Companion. FINOVA's code checks the source first and ignores notifications outside Google Pay, PhonePe, Paytm, Google Messages and Samsung Messages. Supported notifications are parsed on this device. If a payment is recognised, only its amount, income/expense direction, merchant, category, time, source app and UPI reference (when present) are queued and synced to your signed-in FINOVA account. Raw notification text and unrelated app notifications are not intentionally saved or uploaded. Never share your UPI PIN, OTP, passwords or card details. You can revoke access in Android Settings at any time."
+                    )
+                    .setNegativeButton("Not now", null)
+                    .setPositiveButton("Continue to settings") { _, _ ->
+                        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    }
+                    .show()
+            }
         }
         val dashboardButton = Button(this).apply {
             text = "Open FINOVA dashboard"
