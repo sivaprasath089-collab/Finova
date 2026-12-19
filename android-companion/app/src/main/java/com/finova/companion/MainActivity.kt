@@ -88,7 +88,7 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(Intent(this@MainActivity, DashboardActivity::class.java)) }
         }
         val privacy = label(
-            "Privacy: Notification Access is sensitive. FINOVA filters supported payment apps and parses locally. Only merchant, amount, direction, category, timestamp and reference ID (if found) are synced after sign-in. Raw notification text, OTPs, UPI PINs, passwords and unrelated notifications are not uploaded."
+            "Privacy: Android Notification Access can expose notification content to this app. FINOVA only processes notifications from the listed payment and messaging apps, then applies local payment-pattern and OTP/PIN/password filters. Only parsed transaction fields are queued for sync after sign-in. Raw notification text and unrelated notifications are not intentionally stored or uploaded. SMS fallback depends on your messaging app showing a bank alert as a notification."
         , 13f)
         root.addView(title)
         root.addView(intro)
@@ -111,8 +111,25 @@ class MainActivity : Activity() {
         if (::status.isInitialized) refreshState()
     }
 
+    private fun hasNotificationAccess(): Boolean {
+        val enabledListeners = Settings.Secure.getString(
+            contentResolver, "enabled_notification_listeners"
+        ).orEmpty()
+        return enabledListeners.split(":").any { component ->
+            component.equals(
+                "$packageName/.PaymentNotificationListener",
+                ignoreCase = true
+            ) || component.contains("$packageName", ignoreCase = true)
+        }
+    }
+
     private fun confirmMonitoringChange() {
         val enabling = !prefs.getBoolean(KEY_MONITORING_ENABLED, false)
+        if (enabling && !hasNotificationAccess()) {
+            status.text = "Notification access is not enabled. Grant it first, then return here."
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            return
+        }
         if (enabling && !SupabaseSync.hasSession(this)) {
             status.text = "Sign in to FINOVA before enabling transaction sync."
             return
@@ -132,8 +149,14 @@ class MainActivity : Activity() {
 
     private fun refreshState() {
         val enabled = prefs.getBoolean(KEY_MONITORING_ENABLED, false)
-        status.text = if (enabled) "UPI monitoring: ${if (enabled) "ON" else "OFF"}" else "UPI monitoring: OFF"
+        val accessGranted = hasNotificationAccess()
+        status.text = when {
+            !accessGranted -> "Notification access: NOT GRANTED"
+            enabled -> "Notification access: granted · UPI monitoring: ON"
+            else -> "Notification access: granted · UPI monitoring: OFF"
+        }
         monitorButton.text = if (enabled) "Pause UPI monitoring" else "Enable UPI monitoring"
+        monitorButton.isEnabled = accessGranted || !enabled
         accountStatus.text = if (SupabaseSync.hasSession(this)) "FINOVA account: connected" else "FINOVA account: not connected"
     }
 
