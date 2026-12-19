@@ -105,6 +105,10 @@ class MainActivity : Activity() {
                     return true
                 }
 
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    syncWebSessionFromPage()
+                }
+
                 override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: android.net.http.SslError?) {
                     handler?.cancel()
                 }
@@ -242,6 +246,29 @@ class MainActivity : Activity() {
         upiButton.text = if (enabled) "UPI ON • $count" else "UPI capture"
     }
 
+    private fun syncWebSessionFromPage() {
+        if (!::webView.isInitialized) return
+        webView.evaluateJavascript("(window.FINOVA_NATIVE_SESSION_JSON || 'null')") { value ->
+            runCatching {
+                if (value == null || value == "null") {
+                    SupabaseSync.updateWebSession(this, null)
+                } else {
+                    val sessionJson = org.json.JSONArray("[$value]").getString(0)
+                    val token = org.json.JSONObject(sessionJson).optString("access_token")
+                    SupabaseSync.updateWebSession(this, token.takeIf { it.isNotBlank() })
+                }
+                refreshUpiButton()
+            }
+        }
+    }
+
+    private val sessionPoller = object : Runnable {
+        override fun run() {
+            syncWebSessionFromPage()
+            if (!isFinishing && !isDestroyed) mainHandler.postDelayed(this, 5000)
+        }
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     @Suppress("DEPRECATION")
@@ -252,6 +279,13 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshUpiButton()
+        mainHandler.removeCallbacks(sessionPoller)
+        mainHandler.post(sessionPoller)
+    }
+
+    override fun onPause() {
+        mainHandler.removeCallbacks(sessionPoller)
+        super.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -260,7 +294,6 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        executor.shutdown()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.loadUrl("about:blank")
