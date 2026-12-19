@@ -11,6 +11,9 @@ on:
       - "android-companion/**"
       - ".github/workflows/android-companion.yml"
 
+permissions:
+  contents: write
+
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
@@ -35,9 +38,28 @@ jobs:
       - name: Build debug APK
         working-directory: android-companion
         run: gradle assembleDebug
-      - name: Upload debug APK
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: finova-android-companion-debug
           path: android-companion/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish public beta release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/android-live-upi-companion'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v0.2.0-beta-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: FINOVA Android Companion v0.2.0 Beta (Build ${{ github.run_number }})
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            **Beta build for testing — not a production release.**
+
+            Android 8.0+ companion with opt-in notification-based UPI capture.
+            Requires a compatible phone, Notification Access permission, FINOVA sign-in,
+            and the matching Supabase schema migration before cloud sync can be verified.
+
+            Notification capture is best-effort and is not a guaranteed bank transaction ledger.
+            Review the project README and pull request for setup steps and known limitations.
+          files: android-companion/app/build/outputs/apk/debug/app-debug.apk
