@@ -45,6 +45,9 @@ android {
     // The full UPI companion remains available on its existing branch.
     flavorDimensions += "edition"
     productFlavors {
+        create("full") {
+            dimension = "edition"
+        }
         create("lite") {
             dimension = "edition"
             applicationIdSuffix = ".lite"
