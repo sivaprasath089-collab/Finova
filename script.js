@@ -34,7 +34,7 @@ function createTransactionRow(item){
   const symbol=document.createElement("div");symbol.className="transaction-symbol";symbol.textContent=item.icon||"•";
   const details=document.createElement("div");details.className="transaction-details";
   const title=document.createElement("strong");title.textContent=item.name;
-  const meta=document.createElement("span");meta.textContent=item.date+" · "+item.category;
+  const meta=document.createElement("span");meta.textContent=item.date+" · "+item.category+(item.upiTransactionId?" · UPI Ref "+item.upiTransactionId:"");
   const amount=document.createElement("strong");amount.className="transaction-amount "+(item.type==="income"?"amount-income":"amount-expense");
   amount.textContent=(item.type==="income"?"+ ":"− ")+money(item.amount);
   const actions=document.createElement("div");actions.className="transaction-actions";actions.setAttribute("role","group");actions.setAttribute("aria-label","Actions for "+item.name);
