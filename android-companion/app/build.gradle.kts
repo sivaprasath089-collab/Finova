@@ -22,6 +22,40 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("ANDROID_UPLOAD_KEYSTORE_PATH")
+            val keystorePassword = System.getenv("ANDROID_UPLOAD_KEYSTORE_PASSWORD")
+            val keyAliasValue = System.getenv("ANDROID_UPLOAD_KEY_ALIAS")
+            val keyPasswordValue = System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")
+            if (!keystorePath.isNullOrBlank() &&
+                !keystorePassword.isNullOrBlank() &&
+                !keyAliasValue.isNullOrBlank() &&
+                !keyPasswordValue.isNullOrBlank()
+            ) {
+                storeFile = file(keystorePath)
+                storePassword = keystorePassword
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            val signingReady = listOf(
+                "ANDROID_UPLOAD_KEYSTORE_PATH",
+                "ANDROID_UPLOAD_KEYSTORE_PASSWORD",
+                "ANDROID_UPLOAD_KEY_ALIAS",
+                "ANDROID_UPLOAD_KEY_PASSWORD"
+            ).all { !System.getenv(it).isNullOrBlank() }
+            if (signingReady) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
     buildFeatures { buildConfig = true }
 }
 
