@@ -40,6 +40,8 @@ object SupabaseSync {
 
     @Synchronized fun signOut(context: Context) {
         securePrefs(context).edit().clear().apply()
+        context.getSharedPreferences("finova_companion", Context.MODE_PRIVATE)
+            .edit().putBoolean(MainActivity.KEY_MONITORING_ENABLED, false).apply()
     }
 
     fun signIn(context: Context, email: String, password: String) {
