@@ -35,10 +35,10 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Run parser unit tests
         working-directory: android-companion
-        run: gradle testDebugUnitTest
+        run: gradle testFullDebugUnitTest
       - name: Build debug APK
         working-directory: android-companion
-        run: gradle assembleDebug
+        run: gradle assembleFullDebug
       - name: Verify all upload signing secrets are configured
         id: signing
         env:
@@ -70,26 +70,26 @@ jobs:
         run: |
           echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "app/$ANDROID_UPLOAD_KEYSTORE_PATH"
           trap 'rm -f "app/$ANDROID_UPLOAD_KEYSTORE_PATH"' EXIT
-          gradle assembleRelease bundleRelease
+          gradle assembleFullRelease bundleFullRelease
       - name: Upload signed release APK artifact
         if: ${{ steps.signing.outputs.enabled == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: finova-android-release-apk
-          path: android-companion/app/build/outputs/apk/release/app-release.apk
+          path: android-companion/app/build/outputs/apk/full/release/app-full-release.apk
           if-no-files-found: error
       - name: Upload signed AAB artifact
         if: ${{ steps.signing.outputs.enabled == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: finova-google-play-release-aab
-          path: android-companion/app/build/outputs/bundle/release/app-release.aab
+          path: android-companion/app/build/outputs/bundle/fullRelease/app-full-release.aab
           if-no-files-found: error
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: finova-android-companion-debug
-          path: android-companion/app/build/outputs/apk/debug/app-debug.apk
+          path: android-companion/app/build/outputs/apk/full/debug/app-full-debug.apk
           if-no-files-found: error
       - name: Publish public beta release with signed Android packages
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/release/google-play-preparation' && steps.signing.outputs.enabled == 'true'
