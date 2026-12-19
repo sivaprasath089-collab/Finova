@@ -8,12 +8,10 @@ alter table public.transactions
   add column if not exists upi_transaction_id text;
 
 create unique index if not exists transactions_user_dedupe_key_uidx
-  on public.transactions(user_id, dedupe_key)
-  where dedupe_key is not null;
+  on public.transactions(user_id, dedupe_key);
 
 create unique index if not exists transactions_user_upi_reference_uidx
-  on public.transactions(user_id, upi_transaction_id)
-  where upi_transaction_id is not null;
+  on public.transactions(user_id, upi_transaction_id);
 
 create table if not exists public.merchant_category_rules (
   id uuid primary key default gen_random_uuid(),
