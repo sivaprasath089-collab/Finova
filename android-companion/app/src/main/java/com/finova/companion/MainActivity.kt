@@ -52,6 +52,7 @@ class MainActivity : Activity() {
                 executor.execute {
                     val result = runCatching { SupabaseSync.signIn(this@MainActivity, e, p) }
                     runOnUiThread {
+                        password.text.clear()
                         isEnabled = true
                         status.text = result.fold(
                             { "Signed in. Parsed payments will sync to this account." },
