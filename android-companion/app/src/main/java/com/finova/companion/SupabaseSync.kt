@@ -40,7 +40,10 @@ object SupabaseSync {
 
     /** Mirrors the access token from the already-authenticated FINOVA WebView session. */
     @Synchronized fun updateWebSession(context: Context, accessToken: String?) {
-        val editor = securePrefs(context).edit()
+        val prefs = securePrefs(context)
+        val current = prefs.getString(ACCESS, null)
+        if (current == accessToken) return
+        val editor = prefs.edit()
         if (accessToken.isNullOrBlank()) {
             editor.remove(ACCESS).apply()
             context.getSharedPreferences("finova_companion", Context.MODE_PRIVATE)
