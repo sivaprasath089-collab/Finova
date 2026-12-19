@@ -1,44 +1,37 @@
-# FINOVA Android Companion (prototype)
+# FINOVA Android Companion
 
-**Compatibility target:** Android 8.0 Oreo (API 26) and newer. The project uses `minSdk = 26`, `targetSdk = 35` and `compileSdk = 35`.
+**Compatibility target:** Android 8.0 Oreo (API 26) and newer. Uses compile / target SDK 35.
 
-This native Android project is an opt-in foundation for near-real-time UPI notification monitoring.
+## Current implementation
+- Native Android companion with FINOVA email/password sign-in through Supabase Auth.
+- Session tokens stored using AndroidX EncryptedSharedPreferences.
+- Android Notification Listener permission remains controlled by Android Settings; a separate in-app monitoring opt-in is required.
+- Initial provider allowlist: Google Pay, PhonePe and Paytm package IDs.
+- On-device parser extracts amount, merchant, direction and UPI reference / UTR when present.
+- Parsed transaction fields are queued locally in encrypted preferences and uploaded with WorkManager when network is available.
+- Authenticated PostgREST inserts target the existing `transactions` table and use per-user deduplication.
+- No service-role key is included in the app. The publishable/anon key is public client configuration.
+- Raw notification text is never persisted, logged or transmitted.
 
-## Implemented in this branch
-- Kotlin Android app scaffold.
-- Android-controlled Notification Listener permission flow.
-- Separate in-app opt-in switch; monitoring is off by default.
-- Initial allowlist for Google Pay, PhonePe and Paytm package IDs.
-- Local-only parser for amount, merchant and direction with conservative category suggestions.
-- Parser unit tests and a GitHub Actions build/test workflow.
-- Raw notification text is not logged, persisted or transmitted.
+## Important limitations
+- Notification formats and app package IDs vary. Verify supported providers on the target device.
+- Some providers do not expose a UPI reference or merchant in notifications; FINOVA cannot infer missing identifiers.
+- Notification access can technically expose notifications from other apps; FINOVA filters only its initial allowlist after access is granted.
+- This is not a guaranteed bank ledger. Some payments may not create notifications.
+- Real-device validation and live Supabase schema application are still required.
 
-## Not implemented yet
-- Android sign-in / secure Supabase session pairing.
-- Authenticated transaction sync, offline retry and deduplication at runtime.
-- Live dashboard updates and category correction UI.
-- User-selectable payment app list.
-- Provider/device fixture coverage and real-device validation.
+## Setup
+1. Open this folder in Android Studio with JDK 17 and Android SDK 35.
+2. Build and install the debug app.
+3. Sign in with the same FINOVA Supabase account used on the web dashboard.
+4. Grant Android notification access in system Settings.
+5. Enable UPI monitoring in the companion app.
+6. Keep the phone online for queued transactions to sync; WorkManager retries when connectivity returns.
 
-## Build
-Open this folder in Android Studio with JDK 17 and Android SDK 35 installed. Sync Gradle, then run the app unit tests and build the debug APK. Minimum target is Android 8.0 (API 26). Device compatibility has not yet been verified on physical Android 8 or newer devices.
+## Supabase
+Review and run `../supabase/live-upi-migration.sql` in Supabase SQL Editor before testing cloud sync. It adds nullable columns to `transactions` and creates owner-scoped merchant category rules. A GitHub commit does not apply this migration to the live database.
 
-## Privacy requirements
-- Notification Access is sensitive and can expose notifications from many apps.
-- The app requires a separate in-app opt-in before parsing the allowlisted apps.
-- Never upload raw notification bodies or collect OTPs, UPI PINs, passwords, card numbers or unrelated notifications.
-- Require a signed-in FINOVA account before enabling any future cloud sync.
-- Sync only minimum parsed fields; provide pause and disconnect controls.
-- Keep merchant correction rules scoped to each user; ambiguous alerts must be Needs review.
-
-Notification formats vary by provider and Android version. Some payments may not generate a notification. This is not a guaranteed bank ledger.
-
-## Supabase migration
-Review `../supabase/live-upi-migration.sql` before applying it. It adds nullable source/deduplication fields to the existing FINOVA transactions table and creates per-user merchant category rules. A GitHub commit does not apply SQL to the live database.
-
-## Next milestones
-1. Authenticated Android sign-in / secure session pairing.
-2. Authenticated inserts into the existing `transactions` table.
-3. Offline retry, idempotency and dashboard refresh/realtime updates.
-4. User-specific category correction flow.
-5. Provider-specific fixtures and physical-device testing.
+## Privacy
+- Never collect OTPs, UPI PINs, passwords from notifications, card numbers or unrelated notification contents.
+- Only parsed merchant, amount, direction, category, timestamp, provider package and optional UPI reference are synced.
+- Pause monitoring in-app or disconnect the account to stop new syncs.
