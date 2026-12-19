@@ -322,6 +322,9 @@
     const allowed=["csv","txt","tsv","pdf","xlsx","xls","ofx","qfx","qif","json","xml","png","jpg","jpeg","webp","bmp","tif","tiff"];
     const extension=(file.name.split(".").pop()||"").toLowerCase();
     if(!allowed.includes(extension)){status("Unsupported file type. Choose a supported statement file.");return;}
+    const previewButton=$("upiPreviewBtn");
+    previewButton.disabled=true;
+    fileInput.disabled=true;
     try{
       status("Reading statement locally…");
       const forced=$("upiType").value;previewRows=await readFile(file,forced);
@@ -330,6 +333,10 @@
       previewRows=previewRows.map(r=>({...r,type:forced==="auto"?r.type:forced,category:$("upiCategory").value}));
       renderPreview();
     }catch(error){previewRows=[];$("upiPreviewWrap").hidden=true;status(error.message||"Unable to read this statement.");}
+    finally{
+      fileInput.disabled=false;
+      previewButton.disabled=!fileInput.files?.[0];
+    }
   });
 
   // UPI people analytics are derived from the signed-in account's saved transactions.
