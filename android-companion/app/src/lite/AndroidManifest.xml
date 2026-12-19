@@ -2,9 +2,5 @@
     xmlns:tools="http://schemas.android.com/tools">
     <application
         android:label="FINOVA Lite"
-        tools:replace="android:label">
-        <service
-            android:name="com.finova.companion.PaymentNotificationListener"
-            tools:node="remove" />
-    </application>
+        tools:replace="android:label" />
 </manifest>
