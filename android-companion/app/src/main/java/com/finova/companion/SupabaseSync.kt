@@ -26,7 +26,6 @@ object SupabaseSync {
     private const val QUEUE = "pending_events"
     private const val REVIEW_QUEUE = "pending_review"
     private const val ACCESS = "access_token"
-    private const val REFRESH = "refresh_token"
 
     private fun securePrefs(context: Context) = EncryptedSharedPreferences.create(
         context,
@@ -39,26 +38,25 @@ object SupabaseSync {
     fun hasSession(context: Context): Boolean =
         !securePrefs(context).getString(ACCESS, null).isNullOrBlank()
 
+    /** Mirrors the access token from the already-authenticated FINOVA WebView session. */
+    @Synchronized fun updateWebSession(context: Context, accessToken: String?) {
+        val editor = securePrefs(context).edit()
+        if (accessToken.isNullOrBlank()) {
+            editor.remove(ACCESS).apply()
+            context.getSharedPreferences("finova_companion", Context.MODE_PRIVATE)
+                .edit().putBoolean(CompanionPrefs.KEY_MONITORING_ENABLED, false).apply()
+        } else {
+            editor.putString(ACCESS, accessToken).apply()
+            schedulePending(context)
+        }
+    }
+
     @Synchronized fun signOut(context: Context) {
         securePrefs(context).edit().clear().apply()
         context.getSharedPreferences("finova_companion", Context.MODE_PRIVATE)
             .edit().putBoolean(CompanionPrefs.KEY_MONITORING_ENABLED, false).apply()
     }
 
-    fun signIn(context: Context, email: String, password: String) {
-        val payload = JSONObject().put("email", email).put("password", password)
-        val response = request(
-            "${BuildConfig.SUPABASE_URL}/auth/v1/token?grant_type=password",
-            "POST", payload.toString(), null
-        )
-        if (response.code !in 200..299) throw IllegalStateException(errorMessage(response.body))
-        val session = JSONObject(response.body)
-        securePrefs(context).edit()
-            .putString(ACCESS, session.getString("access_token"))
-            .putString(REFRESH, session.getString("refresh_token"))
-            .apply()
-        schedulePending(context)
-    }
 
     @Synchronized fun queuePayment(context: Context, payment: ParsedPayment, provider: String, postTime: Long) {
         if (!hasSession(context)) return
@@ -151,14 +149,9 @@ object SupabaseSync {
                 "POST", payload.toString(), access,
                 "resolution=ignore-duplicates,return=minimal"
             )
-            if (response.code == 401) {
-                access = refreshSession(context) ?: return false
-                response = request(
-                    "${BuildConfig.SUPABASE_URL}/rest/v1/transactions?on_conflict=user_id,dedupe_key",
-                    "POST", payload.toString(), access,
-                    "resolution=ignore-duplicates,return=minimal"
-                )
-            }
+            // The WebView owns the single Supabase session. If its access token expires,
+            // wait until the user returns to FINOVA and the refreshed token is mirrored.
+            if (response.code == 401) return false
             if (response.code !in 200..299) return false
             index++
         }
@@ -166,19 +159,6 @@ object SupabaseSync {
         return true
     }
 
-    private fun refreshSession(context: Context): String? {
-        val prefs = securePrefs(context)
-        val refresh = prefs.getString(REFRESH, null) ?: return null
-        val response = request(
-            "${BuildConfig.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token",
-            "POST", JSONObject().put("refresh_token", refresh).toString(), null
-        )
-        if (response.code !in 200..299) return null
-        val session = JSONObject(response.body)
-        prefs.edit().putString(ACCESS, session.getString("access_token"))
-            .putString(REFRESH, session.getString("refresh_token")).apply()
-        return session.getString("access_token")
-    }
 
     private fun jwtSubject(token: String): String? = runCatching {
         val part = token.split(".")[1]
