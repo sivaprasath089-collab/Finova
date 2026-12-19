@@ -38,7 +38,7 @@ object SupabaseSync {
     fun hasSession(context: Context): Boolean =
         !securePrefs(context).getString(ACCESS, null).isNullOrBlank()
 
-    fun signOut(context: Context) {
+    @Synchronized fun signOut(context: Context) {
         securePrefs(context).edit().clear().apply()
     }
 
@@ -57,7 +57,7 @@ object SupabaseSync {
         schedulePending(context)
     }
 
-    fun queuePayment(context: Context, payment: ParsedPayment, provider: String, postTime: Long) {
+    @Synchronized fun queuePayment(context: Context, payment: ParsedPayment, provider: String, postTime: Long) {
         if (!hasSession(context)) return
         val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
@@ -94,10 +94,10 @@ object SupabaseSync {
         val request = OneTimeWorkRequestBuilder<UpiSyncWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork("finova-upi-sync", ExistingWorkPolicy.KEEP, request)
+        WorkManager.getInstance(context).enqueueUniqueWork("finova-upi-sync", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
     }
 
-    internal fun syncPending(context: Context): Boolean {
+    @Synchronized internal fun syncPending(context: Context): Boolean {
         val prefs = securePrefs(context)
         var access = prefs.getString(ACCESS, null) ?: return true
         val queue = runCatching { JSONArray(prefs.getString(QUEUE, "[]")) }.getOrDefault(JSONArray())
