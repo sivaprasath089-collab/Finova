@@ -109,7 +109,6 @@ class MainActivity : Activity() {
         root.addView(progress, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(2)))
         root.addView(webView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
-        refreshUpiButton()
 
         if (savedInstanceState == null) webView.loadUrl(BuildConfig.FINOVA_WEB_URL)
         else webView.restoreState(savedInstanceState)
