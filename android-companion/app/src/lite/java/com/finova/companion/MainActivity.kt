@@ -73,7 +73,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(38), 0, dp(25))
         }
-        intro.addView(text("Your wealth.\nYour way.", 32f, Color.rgb(243, 240, 232), true))
+        intro.addView(text("Welcome back", 32f, Color.rgb(243, 240, 232), true))
         intro.addView(text(
             "Sign in to securely access your personal finance workspace.",
             15f, Color.rgb(174, 177, 165), false
