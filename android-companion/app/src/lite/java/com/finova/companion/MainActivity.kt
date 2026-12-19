@@ -54,7 +54,7 @@ class MainActivity : Activity() {
         val mark = TextView(this).apply {
             text = "F"
             textSize = 25f
-            setTextColor(Color.WHITE)
+            setTextColor(Color.rgb(23, 23, 16))
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
             background = gradient(intArrayOf(Color.rgb(224, 193, 126), Color.rgb(181, 140, 71)), dp(17))
@@ -65,17 +65,17 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, 0, 0)
         }
         brandText.addView(text("FINOVA", 19f, Color.WHITE, true))
-        brandText.addView(text("PERSONAL FINANCE", 9f, Color.rgb(201, 164, 94), true))
+        brandText.addView(text("YOUR WEALTH. YOUR WAY.", 9f, Color.rgb(201, 164, 94), true))
         brandRow.addView(brandText)
         page.addView(brandRow)
 
         val intro = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(42), 0, dp(25))
+            setPadding(0, dp(38), 0, dp(25))
         }
         intro.addView(text("Your wealth.\nYour way.", 32f, Color.rgb(243, 240, 232), true))
         intro.addView(text(
-            "A smarter space to understand your spending, stay on budget and move towards your goals.",
+            "Sign in to securely access your personal finance workspace.",
             15f, Color.rgb(174, 177, 165), false
         ).apply { setPadding(0, dp(12), 0, 0) })
         page.addView(intro)
@@ -86,8 +86,8 @@ class MainActivity : Activity() {
             background = glassCard(dp(20))
             elevation = dp(8).toFloat()
         }
-        card.addView(text("Welcome back", 24f, ink, true))
-        card.addView(text("Sign in to securely access your personal finance workspace.", 13f, muted, false).apply {
+        card.addView(text("Your account", 23f, ink, true))
+        card.addView(text("Manage your money with clarity and confidence.", 13f, muted, false).apply {
             setPadding(0, dp(6), 0, dp(22))
         })
 
@@ -104,7 +104,7 @@ class MainActivity : Activity() {
             textSize = 15f
             isAllCaps = false
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
+            setTextColor(Color.rgb(23, 23, 16))
             background = gradient(intArrayOf(Color.rgb(224, 193, 126), Color.rgb(181, 140, 71)), dp(14))
             setPadding(dp(12), dp(7), dp(12), dp(7))
             setOnClickListener { signIn() }
@@ -219,10 +219,10 @@ class MainActivity : Activity() {
 
     private fun glassCard(radius: Int) = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(Color.argb(238, 35, 37, 30), Color.argb(226, 23, 25, 20))
+        intArrayOf(Color.argb(205, 48, 48, 39), Color.argb(190, 24, 25, 20))
     ).apply {
         cornerRadius = radius.toFloat()
-        setStroke(dp(1), Color.argb(150, 201, 164, 94))
+        setStroke(dp(1), Color.argb(105, 225, 197, 132))
     }
 
     private fun gradient(colors: IntArray, radius: Int) = GradientDrawable(
