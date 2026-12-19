@@ -6,7 +6,7 @@ on:
       - "android-companion/**"
       - ".github/workflows/android-companion.yml"
   push:
-    branches: [main]
+    branches: [main, feature/android-live-upi-companion]
     paths:
       - "android-companion/**"
       - ".github/workflows/android-companion.yml"
