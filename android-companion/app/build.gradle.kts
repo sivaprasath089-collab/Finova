@@ -9,14 +9,18 @@ android {
 
     defaultConfig {
         applicationId = "com.finova.companion"
-        // Android 8.0 Oreo is API 26. Keep all runtime code compatible with API 26+.
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+        buildConfigField("String", "SUPABASE_URL", "\"https://kofsvbivhxwqgojnprqf.supabase.co\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"sb_publishable_Aet1kraZxu1ZGymav5o1kw_s30H91FI\"")
     }
+    buildFeatures { buildConfig = true }
 }
 
 dependencies {
+    implementation("androidx.security:security-crypto:1.1.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
     testImplementation("junit:junit:4.13.2")
 }
