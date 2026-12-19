@@ -1,0 +1,32 @@
+name: Android companion checks
+
+on:
+  pull_request:
+    paths:
+      - "android-companion/**"
+      - ".github/workflows/android-companion.yml"
+  push:
+    branches: [main]
+    paths:
+      - "android-companion/**"
+      - ".github/workflows/android-companion.yml"
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run parser unit tests
+        working-directory: android-companion
+        run: gradle testDebugUnitTest
+      - name: Build debug APK
+        working-directory: android-companion
+        run: gradle assembleDebug
