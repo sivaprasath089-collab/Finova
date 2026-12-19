@@ -10,6 +10,7 @@ on:
     paths:
       - "android-companion/**"
       - ".github/workflows/android-companion.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -38,16 +39,25 @@ jobs:
       - name: Build debug APK
         working-directory: android-companion
         run: gradle assembleDebug
-      - name: Check whether upload signing secrets are configured
+      - name: Verify all upload signing secrets are configured
         id: signing
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
-          if [ -n "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          missing=0
+          for secret_name in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS ANDROID_UPLOAD_KEY_PASSWORD; do
+            if [ -z "${!secret_name}" ]; then
+              echo "::error::Missing GitHub Actions secret: ${secret_name}"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
           fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
       - name: Build signed Google Play App Bundle
         if: ${{ steps.signing.outputs.enabled == 'true' }}
         working-directory: android-companion
