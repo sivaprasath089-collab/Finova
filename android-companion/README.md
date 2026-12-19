@@ -1,5 +1,7 @@
 # FINOVA Android Companion (prototype)
 
+**Compatibility target:** Android 8.0 Oreo (API 26) and newer. The project uses `minSdk = 26`; `targetSdk = 35` and `compileSdk = 35`. Newer Android releases will be tested as part of device validation.
+
 This native Android project is the foundation for opt-in, near-real-time UPI notification monitoring.
 
 ## Current milestone
@@ -9,7 +11,7 @@ This native Android project is the foundation for opt-in, near-real-time UPI not
 - No authenticated sync or dashboard integration is enabled yet.
 
 ## Build
-Open this folder in Android Studio, install Android SDK 35, sync Gradle and build. On a personal Android device, review the permission and enable FINOVA under Android Settings > Notification access.
+Open this folder in a current Android Studio release with JDK 17 and Android SDK 35 installed, sync Gradle and build. The minimum supported device OS is Android 8.0 (API 26). On a personal Android device, review the permission and enable FINOVA under Android Settings > Notification access.
 
 ## Privacy requirements before sync
 - Explain that Notification Access may expose notifications from many apps.
