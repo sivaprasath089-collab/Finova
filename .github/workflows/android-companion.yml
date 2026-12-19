@@ -68,7 +68,8 @@ jobs:
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           ANDROID_UPLOAD_KEYSTORE_PATH: upload-keystore.jks
         run: |
-          echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_UPLOAD_KEYSTORE_PATH"
+          echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "app/$ANDROID_UPLOAD_KEYSTORE_PATH"
+          trap 'rm -f "app/$ANDROID_UPLOAD_KEYSTORE_PATH"' EXIT
           gradle assembleRelease bundleRelease
       - name: Upload signed release APK artifact
         if: ${{ steps.signing.outputs.enabled == 'true' }}
