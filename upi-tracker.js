@@ -11,14 +11,18 @@
     const n=Number(raw.replace(/,/g,""));
     return Number.isFinite(n)?Math.abs(n):0;
   };
+  const isNegativeAmount = value => {
+    const raw=clean(value).replace(/[₹,$£€\s]/g,"");
+    return /^-/.test(raw)||(/^\(.*\)$/.test(raw));
+  };
   function parseDate(value) {
     const raw=clean(value); if(!raw)return null;
     let m=raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
-    if(m){let y=Number(m[3]);if(y<100)y+=2000;const d=new Date(y,Number(m[2])-1,Number(m[1]),12);return d.getFullYear()===y&&d.getMonth()===Number(m[2])-1?d:null;}
+    if(m){let y=Number(m[3]);if(y<100)y+=2000;const month=Number(m[2])-1,day=Number(m[1]),d=new Date(y,month,day,12);return d.getFullYear()===y&&d.getMonth()===month&&d.getDate()===day?d:null;}
     m=raw.match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})$/);
     if(m){const months=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"],month=months.indexOf(m[2].slice(0,3).toLowerCase());if(month>=0){const d=new Date(Number(m[3]),month,Number(m[1]),12);return d.getFullYear()===Number(m[3])&&d.getMonth()===month&&d.getDate()===Number(m[1])?d:null;}}
     m=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if(m){const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]),12);return Number.isNaN(d.getTime())?null:d;}
+    if(m){const year=Number(m[1]),month=Number(m[2])-1,day=Number(m[3]),d=new Date(year,month,day,12);return d.getFullYear()===year&&d.getMonth()===month&&d.getDate()===day?d:null;}
     const d=new Date(raw);return Number.isNaN(d.getTime())?null:d;
   }
   function parseDelimited(text) {
@@ -91,7 +95,7 @@
         amount=amountValue(raw);
         if(/credit|\bcr\b|received|deposit|income/.test(hint)||/\bcr\b|\bcredit\b/i.test(description))type="income";
         else if(/debit|\bdr\b|paid|withdraw|expense/.test(hint)||/\bdr\b|\bdebit\b/i.test(description))type="expense";
-        else if(/^\s*-/.test(raw))type="expense";
+        else if(isNegativeAmount(raw))type="expense";
         else if(forcedType!=="auto")type=forcedType;
       }
       if(!type&&forcedType!=="auto")type=forcedType;
@@ -173,7 +177,7 @@
       if(!amounts.length)continue;
       const last=amounts[amounts.length-1],value=amountValue(last[0]);if(!value)continue;
       const hint=m[2].toLowerCase();
-      let inferred=/\b(cr|credit)\b|deposit|received|credited/.test(hint)?"income":/\b(dr|debit)\b|withdraw|paid/.test(hint)?"expense":(/^\s*-/.test(last[0])?"expense":"");
+      let inferred=/\b(cr|credit)\b|deposit|received|credited/.test(hint)?"income":/\b(dr|debit)\b|withdraw|paid/.test(hint)?"expense":(isNegativeAmount(last[0])?"expense":"");
       const type=forcedType==="auto"?inferred:forcedType;
       if(!type)continue;
       const desc=m[2].slice(0,last.index).replace(/[|\s-]+$/,"").trim()||"Bank transaction";
@@ -262,14 +266,9 @@
       const data=JSON.parse(await file.text());
       const rows=Array.isArray(data)?data:(data.transactions||data.data||data.rows);
       if(!Array.isArray(rows)||!rows.length)throw new Error("JSON must contain a transaction array.");
+      if(!rows.every(row=>row&&typeof row==="object"&&!Array.isArray(row)))throw new Error("JSON transaction rows must be objects.");
       const headers=Object.keys(rows[0]||{});
-      return mapMatrix([headers,...rows.map(row=>headers.map(key=>row[key]??""))],forcedType);
-    }
-    if(ext==="json"){
-      const data=JSON.parse(await file.text());
-      const rows=Array.isArray(data)?data:(data.transactions||data.data||data.rows);
-      if(!Array.isArray(rows)||!rows.length)throw new Error("JSON must contain a transaction array.");
-      const headers=Object.keys(rows[0]||{});
+      if(!headers.length)throw new Error("JSON transaction objects are empty.");
       return mapMatrix([headers,...rows.map(row=>headers.map(key=>row[key]??""))],forcedType);
     }
     if(ext==="xlsx"||ext==="xls"){
@@ -296,7 +295,12 @@
     throw new Error("Unsupported file type. Choose CSV, TXT, TSV, PDF, Excel (.xlsx/.xls), OFX, QFX, QIF or JSON.");
   }
   const norm=v=>clean(v).toLowerCase().replace(/\s+/g," ");
-  const key=r=>[norm(r.name),r.type,Number(r.amount).toFixed(2),new Date(r.occurred_at).toISOString().slice(0,10)].join("|");
+  const key=r=>{
+    const rawDate=r.occurred_at??r.occurredAt??r.date;
+    const date=rawDate?new Date(rawDate):null;
+    const day=date&&!Number.isNaN(date.getTime())?date.toISOString().slice(0,10):"invalid-date";
+    return [norm(r.name),r.type,Number(r.amount||0).toFixed(2),day].join("|");
+  };
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function renderPreview(){
     const current=window.FINOVA_APP?.getData?.().transactions||[],known=new Set(current.map(t=>key({name:t.name,type:t.type,amount:t.amount,occurred_at:t.occurredAt})));
@@ -318,6 +322,9 @@
     const allowed=["csv","txt","tsv","pdf","xlsx","xls","ofx","qfx","qif","json","xml","png","jpg","jpeg","webp","bmp","tif","tiff"];
     const extension=(file.name.split(".").pop()||"").toLowerCase();
     if(!allowed.includes(extension)){status("Unsupported file type. Choose a supported statement file.");return;}
+    const previewButton=$("upiPreviewBtn");
+    previewButton.disabled=true;
+    fileInput.disabled=true;
     try{
       status("Reading statement locally…");
       const forced=$("upiType").value;previewRows=await readFile(file,forced);
@@ -326,6 +333,10 @@
       previewRows=previewRows.map(r=>({...r,type:forced==="auto"?r.type:forced,category:$("upiCategory").value}));
       renderPreview();
     }catch(error){previewRows=[];$("upiPreviewWrap").hidden=true;status(error.message||"Unable to read this statement.");}
+    finally{
+      fileInput.disabled=false;
+      previewButton.disabled=!fileInput.files?.[0];
+    }
   });
 
   // UPI people analytics are derived from the signed-in account's saved transactions.
