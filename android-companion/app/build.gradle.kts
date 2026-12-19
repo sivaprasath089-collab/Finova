@@ -15,6 +15,7 @@ android {
         versionName = "0.2.0"
         buildConfigField("String", "SUPABASE_URL", "\"https://kofsvbivhxwqgojnprqf.supabase.co\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"sb_publishable_Aet1kraZxu1ZGymav5o1kw_s30H91FI\"")
+        buildConfigField("String", "FINOVA_WEB_URL", "\"https://sivaprasath089-collab.github.io/Finova/\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
