@@ -88,10 +88,10 @@ jobs:
           prerelease: true
           generate_release_notes: true
           body: |
-            FINOVA Lite is a manual finance-tracking companion.
-            This edition does not declare or use Android Notification Listener access.
-            Automatic UPI notification capture is not included.
-            Android 8.0+; test build, not a Play Store release.
+            FINOVA Lite includes optional, opt-in UPI notification capture.
+            Android Notification Access is required and must be enabled by the user.
+            Supported alerts are parsed locally and held for user review; only approved transactions are uploaded.
+            No READ_SMS permission is requested. Android 8.0+; test build, not a Play Store release.
           files: |
             android-companion/app/build/outputs/apk/lite/release/app-lite-release.apk
             android-companion/app/build/outputs/apk/lite/debug/app-lite-debug.apk
