@@ -16,6 +16,11 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"https://kofsvbivhxwqgojnprqf.supabase.co\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"sb_publishable_Aet1kraZxu1ZGymav5o1kw_s30H91FI\"")
     }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
     buildFeatures { buildConfig = true }
 }
 
