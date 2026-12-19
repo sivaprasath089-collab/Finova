@@ -7,7 +7,10 @@ class PaymentNotificationListener : NotificationListenerService() {
     private val supportedPackages = setOf(
         "com.google.android.apps.nbu.paisa.user",
         "com.phonepe.app",
-        "net.one97.paytm"
+        "net.one97.paytm",
+        // Notification-only fallback sources; no READ_SMS permission is requested.
+        "com.google.android.apps.messaging",
+        "com.samsung.android.messaging"
     )
 
     override fun onListenerConnected() {
