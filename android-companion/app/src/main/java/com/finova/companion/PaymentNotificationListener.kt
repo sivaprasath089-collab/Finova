@@ -21,7 +21,7 @@ class PaymentNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName !in supportedPackages) return
         if (!getSharedPreferences("finova_companion", MODE_PRIVATE)
-                .getBoolean(MainActivity.KEY_MONITORING_ENABLED, false)) return
+                .getBoolean(CompanionPrefs.KEY_MONITORING_ENABLED, false)) return
 
         val extras = sbn.notification.extras
         val title = extras.getCharSequence("android.title")?.toString().orEmpty()
