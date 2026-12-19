@@ -28,8 +28,8 @@ object SupabaseSync {
     private const val REFRESH = "refresh_token"
 
     private fun securePrefs(context: Context) = EncryptedSharedPreferences.create(
-        PREFS,
         context,
+        PREFS,
         MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
