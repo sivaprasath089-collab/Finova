@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- FINOVA Lite deliberately removes the notification listener declared by the full flavor.
+         This build does not read notifications or request notification access. -->
+    <application
+        android:label="FINOVA Lite"
+        tools:replace="android:label">
+        <service
+            android:name=".PaymentNotificationListener"
+            tools:node="remove" />
+    </application>
+</manifest>

@@ -24,8 +24,8 @@ import java.util.TimeZone
 object SupabaseSync {
     private const val PREFS = "finova_secure_session"
     private const val QUEUE = "pending_events"
+    private const val REVIEW_QUEUE = "pending_review"
     private const val ACCESS = "access_token"
-    private const val REFRESH = "refresh_token"
 
     private fun securePrefs(context: Context) = EncryptedSharedPreferences.create(
         context,
@@ -38,33 +38,35 @@ object SupabaseSync {
     fun hasSession(context: Context): Boolean =
         !securePrefs(context).getString(ACCESS, null).isNullOrBlank()
 
+    /** Mirrors the access token from the already-authenticated FINOVA WebView session. */
+    @Synchronized fun updateWebSession(context: Context, accessToken: String?) {
+        val prefs = securePrefs(context)
+        val current = prefs.getString(ACCESS, null)
+        if (current == accessToken) return
+        val editor = prefs.edit()
+        if (accessToken.isNullOrBlank()) {
+            editor.remove(ACCESS).apply()
+            context.getSharedPreferences("finova_companion", Context.MODE_PRIVATE)
+                .edit().putBoolean(CompanionPrefs.KEY_MONITORING_ENABLED, false).apply()
+        } else {
+            editor.putString(ACCESS, accessToken).apply()
+            schedulePending(context)
+        }
+    }
+
     @Synchronized fun signOut(context: Context) {
         securePrefs(context).edit().clear().apply()
         context.getSharedPreferences("finova_companion", Context.MODE_PRIVATE)
-            .edit().putBoolean(MainActivity.KEY_MONITORING_ENABLED, false).apply()
+            .edit().putBoolean(CompanionPrefs.KEY_MONITORING_ENABLED, false).apply()
     }
 
-    fun signIn(context: Context, email: String, password: String) {
-        val payload = JSONObject().put("email", email).put("password", password)
-        val response = request(
-            "${BuildConfig.SUPABASE_URL}/auth/v1/token?grant_type=password",
-            "POST", payload.toString(), null
-        )
-        if (response.code !in 200..299) throw IllegalStateException(errorMessage(response.body))
-        val session = JSONObject(response.body)
-        securePrefs(context).edit()
-            .putString(ACCESS, session.getString("access_token"))
-            .putString(REFRESH, session.getString("refresh_token"))
-            .apply()
-        schedulePending(context)
-    }
 
     @Synchronized fun queuePayment(context: Context, payment: ParsedPayment, provider: String, postTime: Long) {
         if (!hasSession(context)) return
         val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }.format(Date(postTime))
-        val identity = payment.upiTransactionId?.let { "$provider:upi:$it" }
+        val identity = payment.upiTransactionId?.let { "upi:$it" }
             ?: listOf(provider, payment.amount.toString(), payment.merchant.lowercase(), postTime.toString()).joinToString("|")
         val dedupe = sha256(identity)
         val event = JSONObject()
@@ -78,17 +80,48 @@ object SupabaseSync {
             .put("source", provider)
             .put("dedupe_key", dedupe)
 
+        // Capture locally first. Each item requires explicit user approval before upload.
         val prefs = securePrefs(context)
-        val queue = runCatching { JSONArray(prefs.getString(QUEUE, "[]")) }.getOrDefault(JSONArray())
-        var exists = false
-        for (i in 0 until queue.length()) {
-            if (queue.optJSONObject(i)?.optString("dedupe_key") == dedupe) exists = true
-        }
+        val review = runCatching { JSONArray(prefs.getString(REVIEW_QUEUE, "[]")) }.getOrDefault(JSONArray())
+        val uploadQueue = runCatching { JSONArray(prefs.getString(QUEUE, "[]")) }.getOrDefault(JSONArray())
+        val exists = (0 until review.length()).any { review.optJSONObject(it)?.optString("dedupe_key") == dedupe } ||
+            (0 until uploadQueue.length()).any { uploadQueue.optJSONObject(it)?.optString("dedupe_key") == dedupe }
         if (!exists) {
-            queue.put(event)
-            prefs.edit().putString(QUEUE, queue.toString()).apply()
+            review.put(event)
+            prefs.edit().putString(REVIEW_QUEUE, review.toString()).apply()
         }
+    }
+
+    fun pendingReview(context: Context): List<JSONObject> {
+        val review = runCatching {
+            JSONArray(securePrefs(context).getString(REVIEW_QUEUE, "[]"))
+        }.getOrDefault(JSONArray())
+        return (0 until review.length()).mapNotNull { review.optJSONObject(it) }
+    }
+
+    @Synchronized fun approvePayment(context: Context, dedupeKey: String) {
+        val prefs = securePrefs(context)
+        val review = runCatching { JSONArray(prefs.getString(REVIEW_QUEUE, "[]")) }.getOrDefault(JSONArray())
+        val queue = runCatching { JSONArray(prefs.getString(QUEUE, "[]")) }.getOrDefault(JSONArray())
+        val remaining = JSONArray()
+        for (i in 0 until review.length()) {
+            val item = review.optJSONObject(i) ?: continue
+            if (item.optString("dedupe_key") == dedupeKey) queue.put(item) else remaining.put(item)
+        }
+        prefs.edit().putString(REVIEW_QUEUE, remaining.toString())
+            .putString(QUEUE, queue.toString()).apply()
         schedulePending(context)
+    }
+
+    @Synchronized fun rejectPayment(context: Context, dedupeKey: String) {
+        val prefs = securePrefs(context)
+        val review = runCatching { JSONArray(prefs.getString(REVIEW_QUEUE, "[]")) }.getOrDefault(JSONArray())
+        val remaining = JSONArray()
+        for (i in 0 until review.length()) {
+            val item = review.optJSONObject(i) ?: continue
+            if (item.optString("dedupe_key") != dedupeKey) remaining.put(item)
+        }
+        prefs.edit().putString(REVIEW_QUEUE, remaining.toString()).apply()
     }
 
     fun schedulePending(context: Context) {
@@ -119,14 +152,9 @@ object SupabaseSync {
                 "POST", payload.toString(), access,
                 "resolution=ignore-duplicates,return=minimal"
             )
-            if (response.code == 401) {
-                access = refreshSession(context) ?: return false
-                response = request(
-                    "${BuildConfig.SUPABASE_URL}/rest/v1/transactions?on_conflict=user_id,dedupe_key",
-                    "POST", payload.toString(), access,
-                    "resolution=ignore-duplicates,return=minimal"
-                )
-            }
+            // The WebView owns the single Supabase session. If its access token expires,
+            // wait until the user returns to FINOVA and the refreshed token is mirrored.
+            if (response.code == 401) return false
             if (response.code !in 200..299) return false
             index++
         }
@@ -134,19 +162,6 @@ object SupabaseSync {
         return true
     }
 
-    private fun refreshSession(context: Context): String? {
-        val prefs = securePrefs(context)
-        val refresh = prefs.getString(REFRESH, null) ?: return null
-        val response = request(
-            "${BuildConfig.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token",
-            "POST", JSONObject().put("refresh_token", refresh).toString(), null
-        )
-        if (response.code !in 200..299) return null
-        val session = JSONObject(response.body)
-        prefs.edit().putString(ACCESS, session.getString("access_token"))
-            .putString(REFRESH, session.getString("refresh_token")).apply()
-        return session.getString("access_token")
-    }
 
     private fun jwtSubject(token: String): String? = runCatching {
         val part = token.split(".")[1]

@@ -41,6 +41,20 @@ android {
         }
     }
 
+    // Lite is a separate installable edition that deliberately excludes the notification listener.
+    // The full UPI companion remains available on its existing branch.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("full") {
+            dimension = "edition"
+        }
+        create("lite") {
+            dimension = "edition"
+            applicationIdSuffix = ".lite"
+            versionNameSuffix = "-lite"
+        }
+    }
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
