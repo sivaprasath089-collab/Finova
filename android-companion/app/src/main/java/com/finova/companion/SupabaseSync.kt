@@ -65,7 +65,7 @@ object SupabaseSync {
         val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }.format(Date(postTime))
-        val identity = payment.upiTransactionId?.let { "$provider:upi:$it" }
+        val identity = payment.upiTransactionId?.let { "upi:$it" }
             ?: listOf(provider, payment.amount.toString(), payment.merchant.lowercase(), postTime.toString()).joinToString("|")
         val dedupe = sha256(identity)
         val event = JSONObject()
