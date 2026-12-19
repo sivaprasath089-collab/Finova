@@ -93,4 +93,8 @@ class MainActivity : Activity() {
         executor.shutdown()
         super.onDestroy()
     }
+
+    companion object {
+        const val KEY_MONITORING_ENABLED = "monitoring_enabled"
+    }
 }
