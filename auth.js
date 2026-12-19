@@ -221,7 +221,7 @@
     ]);
     for(const result of [tx,budgets,goals,categories])if(result.error)throw result.error;
     const rows=tx.data||[];
-    const transactions=rows.map(t=>({id:t.id,name:t.description,category:t.category,type:t.type,amount:Number(t.amount),date:new Date(t.occurred_at).toLocaleDateString("en-IN"),occurredAt:t.occurred_at,icon:t.type==="income"?"↙":"•"}));
+    const transactions=rows.map(t=>({id:t.id,name:t.merchant_name||t.description,merchantName:t.merchant_name||t.description,upiTransactionId:t.upi_transaction_id||null,category:t.category,type:t.type,amount:Number(t.amount),date:new Date(t.occurred_at).toLocaleDateString("en-IN"),occurredAt:t.occurred_at,icon:t.type==="income"?"↙":"•"}));
     const localMonthKey=value=>{const date=new Date(value);return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");};
     const monthKey=localMonthKey(new Date());
     const thisMonth=transactions.filter(t=>localMonthKey(t.occurredAt)===monthKey);
