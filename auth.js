@@ -483,12 +483,20 @@
     if(!client){showGate();return;}
     // Subscribe before reading the session so a fast PASSWORD_RECOVERY event is not missed.
     client.auth.onAuthStateChange((event,session)=>{
+      // Native UPI capture reads only the active access token from this same WebView session.
+      // No second password login or separate native refresh token is maintained.
+      window.FINOVA_NATIVE_SESSION_JSON=session?.access_token
+        ?JSON.stringify({access_token:session.access_token})
+        :"null";
       if(registrationInProgress)return;
       if(event==="PASSWORD_RECOVERY"){recoveryMode=true;setMode("reset");showGate();say("Choose a new password for your FINOVA account.");return;}
       if(session?.user){if(event!=="SIGNED_OUT")showApp(session.user);}
       else{stopLiveTransactions();showGate();}
     });
     const {data:{session}}=await client.auth.getSession();
+    window.FINOVA_NATIVE_SESSION_JSON=session?.access_token
+      ?JSON.stringify({access_token:session.access_token})
+      :"null";
     const recoveryLink=new URLSearchParams(window.location.hash.replace(/^#/,"")).get("type")==="recovery";
     if((recoveryMode||recoveryLink)&&session?.user){recoveryMode=true;setMode("reset");showGate();say("Choose a new password for your FINOVA account.");}
     else if(session?.user)await showApp(session.user);else showGate();
