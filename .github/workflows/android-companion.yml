@@ -6,10 +6,11 @@ on:
       - "android-companion/**"
       - ".github/workflows/android-companion.yml"
   push:
-    branches: [main, feature/android-live-upi-companion]
+    branches: [main, feature/android-live-upi-companion, release/google-play-preparation]
     paths:
       - "android-companion/**"
       - ".github/workflows/android-companion.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -38,14 +39,60 @@ jobs:
       - name: Build debug APK
         working-directory: android-companion
         run: gradle assembleDebug
+      - name: Verify all upload signing secrets are configured
+        id: signing
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for secret_name in ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS ANDROID_UPLOAD_KEY_PASSWORD; do
+            if [ -z "${!secret_name}" ]; then
+              echo "::error::Missing GitHub Actions secret: ${secret_name}"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+      - name: Build signed Google Play App Bundle
+        if: ${{ steps.signing.outputs.enabled == 'true' }}
+        working-directory: android-companion
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          ANDROID_UPLOAD_KEYSTORE_PATH: upload-keystore.jks
+        run: |
+          echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "app/$ANDROID_UPLOAD_KEYSTORE_PATH"
+          trap 'rm -f "app/$ANDROID_UPLOAD_KEYSTORE_PATH"' EXIT
+          gradle assembleRelease bundleRelease
+      - name: Upload signed release APK artifact
+        if: ${{ steps.signing.outputs.enabled == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: finova-android-release-apk
+          path: android-companion/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - name: Upload signed AAB artifact
+        if: ${{ steps.signing.outputs.enabled == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: finova-google-play-release-aab
+          path: android-companion/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: finova-android-companion-debug
           path: android-companion/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Publish public beta release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/android-live-upi-companion'
+      - name: Publish public beta release with signed Android packages
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/release/google-play-preparation' && steps.signing.outputs.enabled == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v0.2.0-beta-${{ github.run_number }}
@@ -62,4 +109,6 @@ jobs:
 
             Notification capture is best-effort and is not a guaranteed bank transaction ledger.
             Review the project README and pull request for setup steps and known limitations.
-          files: android-companion/app/build/outputs/apk/debug/app-debug.apk
+          files: |
+            android-companion/app/build/outputs/apk/release/app-release.apk
+            android-companion/app/build/outputs/bundle/release/app-release.aab
