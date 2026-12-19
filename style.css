@@ -785,3 +785,178 @@ body.light-theme .chat-ai-consent strong{color:#71572a}
 #upi-tracker .upi-analytics-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
 #upi-tracker .upi-analytics-panel{min-width:0}
 @media(max-width:760px){#upi-tracker .upi-analytics-columns{grid-template-columns:minmax(0,1fr)}}
+
+
+/* FINOVA Liquid Glass — responsive mobile surfaces */
+@media (max-width: 650px) {
+  :root {
+    --glass-line: rgba(229, 202, 145, .20);
+    --glass-fill: rgba(32, 34, 28, .70);
+    --glass-highlight: rgba(255, 248, 225, .075);
+  }
+
+  .auth-gate {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(22px, env(safe-area-inset-top)) 17px max(22px, env(safe-area-inset-bottom));
+    background:
+      radial-gradient(ellipse at 85% 8%, rgba(201,164,94,.20), transparent 38%),
+      radial-gradient(ellipse at 8% 88%, rgba(122,111,77,.12), transparent 42%),
+      #10110f;
+  }
+
+  .auth-card {
+    width: min(440px, 100%);
+    padding: 27px 23px;
+    border: 1px solid var(--glass-line);
+    border-radius: 24px;
+    background: linear-gradient(145deg, rgba(47,49,40,.78), rgba(20,22,18,.76));
+    -webkit-backdrop-filter: blur(26px) saturate(155%);
+    backdrop-filter: blur(26px) saturate(155%);
+    box-shadow:
+      0 26px 70px rgba(0,0,0,.48),
+      inset 0 1px 0 rgba(255,255,255,.10),
+      inset 0 -1px 0 rgba(201,164,94,.08);
+  }
+
+  .auth-brand-mark {
+    border: 1px solid rgba(255,245,215,.42);
+    box-shadow: 0 5px 18px rgba(201,164,94,.22), inset 0 1px 0 rgba(255,255,255,.34);
+  }
+
+  .auth-field input,
+  .password-control input {
+    min-height: 48px;
+    border: 1px solid rgba(229,202,145,.18);
+    border-radius: 12px;
+    background: rgba(10,12,10,.58);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+  }
+
+  .auth-field input:focus,
+  .password-control input:focus {
+    border-color: rgba(229,202,145,.72);
+    box-shadow: 0 0 0 3px rgba(201,164,94,.12), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+
+  .auth-submit {
+    min-height: 49px;
+    border: 1px solid rgba(255,244,211,.34);
+    border-radius: 13px;
+    box-shadow: 0 9px 24px rgba(181,140,71,.20), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+
+  .topbar {
+    background: rgba(16,17,15,.76);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    backdrop-filter: blur(22px) saturate(145%);
+    border-bottom-color: rgba(229,202,145,.14);
+  }
+
+  .sidebar {
+    background: rgba(20,22,18,.94);
+    -webkit-backdrop-filter: blur(26px) saturate(145%);
+    backdrop-filter: blur(26px) saturate(145%);
+    border-right-color: var(--glass-line);
+  }
+
+  .hero-card,
+  .metric-card,
+  .surface-card,
+  .insight-card,
+  .ai-tool-card,
+  .upi-analytics-panel,
+  .chat-panel,
+  .transaction-dialog,
+  .exit-dialog,
+  .upgrade-card {
+    border-color: var(--glass-line);
+    background-color: var(--glass-fill);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    backdrop-filter: blur(22px) saturate(145%);
+    box-shadow:
+      0 14px 38px rgba(0,0,0,.22),
+      inset 0 1px 0 var(--glass-highlight);
+  }
+
+  .hero-card {
+    background:
+      radial-gradient(ellipse at 88% 12%, rgba(201,164,94,.22), transparent 48%),
+      linear-gradient(135deg, rgba(49,46,35,.88), rgba(24,26,21,.82));
+  }
+
+  .metric-card,
+  .surface-card,
+  .ai-tool-card {
+    border-radius: 15px;
+  }
+
+  .search-box,
+  .transaction-toolbar select,
+  .form-field,
+  .ai-plan-fields input,
+  .chat-composer input {
+    border-color: rgba(229,202,145,.18);
+    background: rgba(12,14,11,.64);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  .transaction-symbol,
+  .metric-icon,
+  .ai-tool-icon {
+    border: 1px solid rgba(229,202,145,.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  }
+
+  .primary-button,
+  .ai-tool-button,
+  .chat-composer button {
+    min-height: 42px;
+    border-radius: 12px;
+    box-shadow: 0 7px 18px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+
+  .transaction-dialog,
+  .exit-dialog {
+    background: rgba(25,27,23,.92);
+    -webkit-backdrop-filter: blur(24px) saturate(145%);
+    backdrop-filter: blur(24px) saturate(145%);
+  }
+
+  .chat-panel {
+    background: rgba(23,26,22,.94);
+    -webkit-backdrop-filter: blur(26px) saturate(145%);
+    backdrop-filter: blur(26px) saturate(145%);
+  }
+
+  .page-content {
+    padding-left: 15px;
+    padding-right: 15px;
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+  }
+
+  .section-block {
+    scroll-margin-top: 76px;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media (max-width: 650px) {
+    .auth-card,
+    .topbar,
+    .sidebar,
+    .hero-card,
+    .metric-card,
+    .surface-card,
+    .insight-card,
+    .ai-tool-card,
+    .chat-panel,
+    .transaction-dialog,
+    .exit-dialog {
+      background-color: #1b1d18;
+    }
+  }
+}
