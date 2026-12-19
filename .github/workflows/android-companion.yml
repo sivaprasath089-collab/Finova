@@ -6,7 +6,7 @@ on:
       - "android-companion/**"
       - ".github/workflows/android-companion.yml"
   push:
-    branches: [main, feature/android-live-upi-companion]
+    branches: [main, feature/android-live-upi-companion, release/google-play-preparation]
     paths:
       - "android-companion/**"
       - ".github/workflows/android-companion.yml"
@@ -59,7 +59,14 @@ jobs:
           ANDROID_UPLOAD_KEYSTORE_PATH: upload-keystore.jks
         run: |
           echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_UPLOAD_KEYSTORE_PATH"
-          gradle bundleRelease
+          gradle assembleRelease bundleRelease
+      - name: Upload signed release APK artifact
+        if: ${{ steps.signing.outputs.enabled == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: finova-android-release-apk
+          path: android-companion/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
       - name: Upload signed AAB artifact
         if: ${{ steps.signing.outputs.enabled == 'true' }}
         uses: actions/upload-artifact@v4
