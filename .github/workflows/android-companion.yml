@@ -38,6 +38,25 @@ jobs:
       - name: Build debug APK
         working-directory: android-companion
         run: gradle assembleDebug
+      - name: Build signed Google Play App Bundle
+        if: ${{ env.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' }}
+        working-directory: android-companion
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          ANDROID_UPLOAD_KEYSTORE_PATH: upload-keystore.jks
+        run: |
+          echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_UPLOAD_KEYSTORE_PATH"
+          gradle bundleRelease
+      - name: Upload signed AAB artifact
+        if: ${{ env.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: finova-google-play-release-aab
+          path: android-companion/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
