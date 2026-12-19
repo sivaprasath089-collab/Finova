@@ -190,11 +190,31 @@
     }catch(error){profileMessage(error.message||"Could not send the password reset link.",true);}
   });
 
+  let liveTransactionChannel=null,liveRefreshTimer=null,liveRefreshInFlight=false;
+  const stopLiveTransactions=()=>{
+    if(liveTransactionChannel){client.removeChannel(liveTransactionChannel);liveTransactionChannel=null;}
+    if(liveRefreshTimer){clearInterval(liveRefreshTimer);liveRefreshTimer=null;}
+  };
+  const refreshLiveTransactions=async userId=>{
+    if(liveRefreshInFlight||document.visibilityState==="hidden")return;
+    liveRefreshInFlight=true;
+    try{await loadUserData(userId);}catch(error){console.warn("FINOVA live transaction refresh:",error);}
+    finally{liveRefreshInFlight=false;}
+  };
+  const startLiveTransactions=userId=>{
+    stopLiveTransactions();
+    liveTransactionChannel=client.channel("finova-live-transactions-"+userId)
+      .on("postgres_changes",{event:"*",schema:"public",table:"transactions",filter:"user_id=eq."+userId},()=>refreshLiveTransactions(userId))
+      .subscribe();
+    // Polling is a fallback if Realtime is not enabled for the transactions table.
+    liveRefreshTimer=setInterval(()=>refreshLiveTransactions(userId),30000);
+  };
   const showGate=()=>{gate.hidden=false;app.hidden=true;};
   const showApp=async user=>{
     try{
       window.FINOVA_USER_ID=user.id;
       await loadUserData(user.id);
+      startLiveTransactions(user.id);
       document.dispatchEvent(new CustomEvent("finova:account-ready"));
       gate.hidden=true;app.hidden=false;
       const email=String(user.email||"");
@@ -466,7 +486,7 @@
       if(registrationInProgress)return;
       if(event==="PASSWORD_RECOVERY"){recoveryMode=true;setMode("reset");showGate();say("Choose a new password for your FINOVA account.");return;}
       if(session?.user){if(event!=="SIGNED_OUT")showApp(session.user);}
-      else showGate();
+      else{stopLiveTransactions();showGate();}
     });
     const {data:{session}}=await client.auth.getSession();
     const recoveryLink=new URLSearchParams(window.location.hash.replace(/^#/,"")).get("type")==="recovery";
