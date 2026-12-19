@@ -33,7 +33,7 @@ object PaymentParser {
         val transactionId = transactionIdRegex.find(text)?.groupValues?.getOrNull(1)
             ?.trim('-', ':', '.', ',')
             ?.takeIf { it.length in 8..35 && it.any(Char::isDigit) }
-        val merchant = extractMerchant(text) ?: if (transactionId != null) "Unknown merchant" else return null
+        val merchant = extractMerchant(text) ?: if (transactionId != null || lower.contains("upi")) "Unknown merchant" else return null
         return ParsedPayment(merchant, amount, direction, categorize(merchant), transactionId)
     }
 
