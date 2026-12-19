@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.webkit.SslErrorHandler
@@ -19,13 +18,13 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import java.util.concurrent.Executors
+import android.os.Handler
+import android.os.Looper
 
 /**
  * FINOVA Lite keeps the responsive website as its main UI and adds an optional,
@@ -35,7 +34,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var progress: ProgressBar
     private lateinit var upiButton: Button
-    private val executor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("finova_companion", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,8 +89,8 @@ class MainActivity : Activity() {
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                    progress.progress = newProgress
-                    progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
+                    this@MainActivity.progress.progress = newProgress
+                    this@MainActivity.progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
                 }
             }
             val trustedHost = Uri.parse(BuildConfig.FINOVA_WEB_URL).host
@@ -137,19 +136,9 @@ class MainActivity : Activity() {
             textSize = 14f
             setTextColor(Color.rgb(225, 218, 202))
         }
-        val email = EditText(this).apply {
-            hint = "FINOVA account email"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-        }
-        val password = EditText(this).apply {
-            hint = "FINOVA password"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        val signIn = Button(this).apply { text = "Connect FINOVA account"; isAllCaps = false }
         val access = Button(this).apply { text = "Grant Android notification access"; isAllCaps = false }
         val monitor = Button(this).apply { isAllCaps = false }
         val review = Button(this).apply { isAllCaps = false }
-        val disconnect = Button(this).apply { text = "Disconnect account"; isAllCaps = false }
 
         fun updatePanel() {
             val enabled = prefs.getBoolean(CompanionPrefs.KEY_MONITORING_ENABLED, false)
@@ -164,29 +153,6 @@ class MainActivity : Activity() {
         }
         updatePanel()
 
-        signIn.setOnClickListener {
-            val e = email.text.toString().trim()
-            val p = password.text.toString()
-            if (e.isBlank() || p.isBlank()) {
-                status.text = "Enter your FINOVA email and password."
-                return@setOnClickListener
-            }
-            signIn.isEnabled = false
-            status.text = "Connecting securely…"
-            executor.execute {
-                val result = runCatching { SupabaseSync.signIn(this@MainActivity, e, p) }
-                runOnUiThread {
-                    password.text.clear()
-                    signIn.isEnabled = true
-                    status.text = result.fold(
-                        { "Account connected. You can now enable UPI capture." },
-                        { "Sign-in failed: ${it.message ?: "Please try again."}" }
-                    )
-                    updatePanel()
-                    refreshUpiButton()
-                }
-            }
-        }
         access.setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
@@ -215,26 +181,12 @@ class MainActivity : Activity() {
                 }.show()
         }
         review.setOnClickListener { showPendingReview { updatePanel() } }
-        disconnect.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Disconnect FINOVA account?")
-                .setMessage("This stops monitoring and removes the saved device session. Captured items awaiting review will be cleared.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Disconnect") { _, _ ->
-                    SupabaseSync.signOut(this)
-                    updatePanel()
-                    refreshUpiButton()
-                }.show()
-        }
+
 
         panel.addView(status)
-        panel.addView(email)
-        panel.addView(password)
-        panel.addView(signIn)
         panel.addView(access)
         panel.addView(monitor)
         panel.addView(review)
-        panel.addView(disconnect)
         val scroll = ScrollView(this).apply { addView(panel) }
         AlertDialog.Builder(this)
             .setTitle("UPI notification capture")
