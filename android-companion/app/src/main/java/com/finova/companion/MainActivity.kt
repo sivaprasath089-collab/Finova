@@ -3,6 +3,7 @@ package com.finova.companion
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.ViewGroup
@@ -87,6 +88,14 @@ class MainActivity : Activity() {
             text = "Open FINOVA dashboard"
             setOnClickListener { startActivity(Intent(this@MainActivity, DashboardActivity::class.java)) }
         }
+        val privacyButton = Button(this).apply {
+            text = "Read FINOVA privacy policy"
+            setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+                    "https://github.com/sivaprasath089-collab/Finova/blob/release/google-play-preparation/PRIVACY.md"
+                )))
+            }
+        }
         val privacy = label(
             "Privacy: Android Notification Access can expose notification content to this app. FINOVA only processes notifications from the listed payment and messaging apps, then applies local payment-pattern and OTP/PIN/password filters. Only parsed transaction fields are queued for sync after sign-in. Raw notification text and unrelated notifications are not intentionally stored or uploaded. SMS fallback depends on your messaging app showing a bank alert as a notification."
         , 13f)
@@ -101,6 +110,7 @@ class MainActivity : Activity() {
         root.addView(monitorButton)
         root.addView(settingsButton)
         root.addView(dashboardButton)
+        root.addView(privacyButton)
         root.addView(privacy)
         setContentView(root)
         refreshState()
@@ -125,18 +135,28 @@ class MainActivity : Activity() {
 
     private fun confirmMonitoringChange() {
         val enabling = !prefs.getBoolean(KEY_MONITORING_ENABLED, false)
-        if (enabling && !hasNotificationAccess()) {
-            status.text = "Notification access is not enabled. Grant it first, then return here."
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            return
-        }
         if (enabling && !SupabaseSync.hasSession(this)) {
             status.text = "Sign in to FINOVA before enabling transaction sync."
             return
         }
+        if (enabling && !hasNotificationAccess()) {
+            // Explain the scope of Android's system-level notification access BEFORE
+            // sending the user to Settings to grant it.
+            AlertDialog.Builder(this)
+                .setTitle("Before granting notification access")
+                .setMessage(
+                    "Android's Notification Access is broad: while enabled, the operating system can deliver notification content from apps on this device to FINOVA Companion. FINOVA's code immediately ignores notifications outside Google Pay, PhonePe, Paytm, Google Messages and Samsung Messages. Supported notifications are parsed on this device. If a payment is recognised, only its amount, income/expense direction, merchant, category, time, source app and UPI reference (when present) are queued and synced to your signed-in FINOVA account. Raw notification text and unrelated app notifications are not intentionally saved or uploaded. Never share your UPI PIN, OTP, passwords or card details. You can revoke notification access at any time in Android Settings."
+                )
+                .setNegativeButton("Not now", null)
+                .setPositiveButton("Continue to settings") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }
+                .show()
+            return
+        }
         val message = if (enabling) {
-            "Enable monitoring for Google Pay, PhonePe and Paytm? Android Notification Access may expose other notifications to this app. FINOVA filters these three app packages, parses on-device and syncs only the minimum transaction fields."
-        } else "Pause UPI monitoring on this device?"
+            "Notification access is already granted. Turn on payment parsing and syncing for supported payment and messaging apps? FINOVA processes supported notifications on-device and syncs only parsed transaction fields to your signed-in account."
+        } else "Pause UPI monitoring on this device? Existing FINOVA records will not be deleted."
         AlertDialog.Builder(this)
             .setTitle(if (enabling) "Enable payment monitoring?" else "Pause monitoring?")
             .setMessage(message)
