@@ -24,6 +24,7 @@ import java.util.TimeZone
 object SupabaseSync {
     private const val PREFS = "finova_secure_session"
     private const val QUEUE = "pending_events"
+    private const val REVIEW_QUEUE = "pending_review"
     private const val ACCESS = "access_token"
     private const val REFRESH = "refresh_token"
 
@@ -78,17 +79,48 @@ object SupabaseSync {
             .put("source", provider)
             .put("dedupe_key", dedupe)
 
+        // Capture locally first. Each item requires explicit user approval before upload.
         val prefs = securePrefs(context)
-        val queue = runCatching { JSONArray(prefs.getString(QUEUE, "[]")) }.getOrDefault(JSONArray())
-        var exists = false
-        for (i in 0 until queue.length()) {
-            if (queue.optJSONObject(i)?.optString("dedupe_key") == dedupe) exists = true
-        }
+        val review = runCatching { JSONArray(prefs.getString(REVIEW_QUEUE, "[]")) }.getOrDefault(JSONArray())
+        val uploadQueue = runCatching { JSONArray(prefs.getString(QUEUE, "[]")) }.getOrDefault(JSONArray())
+        val exists = (0 until review.length()).any { review.optJSONObject(it)?.optString("dedupe_key") == dedupe } ||
+            (0 until uploadQueue.length()).any { uploadQueue.optJSONObject(it)?.optString("dedupe_key") == dedupe }
         if (!exists) {
-            queue.put(event)
-            prefs.edit().putString(QUEUE, queue.toString()).apply()
+            review.put(event)
+            prefs.edit().putString(REVIEW_QUEUE, review.toString()).apply()
         }
+    }
+
+    fun pendingReview(context: Context): List<JSONObject> {
+        val review = runCatching {
+            JSONArray(securePrefs(context).getString(REVIEW_QUEUE, "[]"))
+        }.getOrDefault(JSONArray())
+        return (0 until review.length()).mapNotNull { review.optJSONObject(it) }
+    }
+
+    @Synchronized fun approvePayment(context: Context, dedupeKey: String) {
+        val prefs = securePrefs(context)
+        val review = runCatching { JSONArray(prefs.getString(REVIEW_QUEUE, "[]")) }.getOrDefault(JSONArray())
+        val queue = runCatching { JSONArray(prefs.getString(QUEUE, "[]")) }.getOrDefault(JSONArray())
+        val remaining = JSONArray()
+        for (i in 0 until review.length()) {
+            val item = review.optJSONObject(i) ?: continue
+            if (item.optString("dedupe_key") == dedupeKey) queue.put(item) else remaining.put(item)
+        }
+        prefs.edit().putString(REVIEW_QUEUE, remaining.toString())
+            .putString(QUEUE, queue.toString()).apply()
         schedulePending(context)
+    }
+
+    @Synchronized fun rejectPayment(context: Context, dedupeKey: String) {
+        val prefs = securePrefs(context)
+        val review = runCatching { JSONArray(prefs.getString(REVIEW_QUEUE, "[]")) }.getOrDefault(JSONArray())
+        val remaining = JSONArray()
+        for (i in 0 until review.length()) {
+            val item = review.optJSONObject(i) ?: continue
+            if (item.optString("dedupe_key") != dedupeKey) remaining.put(item)
+        }
+        prefs.edit().putString(REVIEW_QUEUE, remaining.toString()).apply()
     }
 
     fun schedulePending(context: Context) {
